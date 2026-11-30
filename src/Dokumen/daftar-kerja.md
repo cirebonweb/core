@@ -228,4 +228,4 @@ Dokumentasi konsep modul: belum disusun.
 - [r] `src/Dokumen/modul-hak-akses.md` menjadi dokumentasi utama modul hak akses.
 - [r] `src/Dokumen/modul-profil.md` menjadi dokumentasi konsep modul profil dan mekanisme override controller CORE oleh APP.
 - [ ] Susun dokumentasi konsep untuk modul lain setelah implementasi dan uji manualnya selesai.
-- [ ] Setelah konsep modul stabil, selaraskan `ABOUT.md`, `ARSITEKTUR.md`, `COMMAND.md`, dan `README.md`.
+- [r] Dokumentasi root (`ABOUT.md`, `ARSITEKTUR.md`, `COMMAND.md`, `CONTRIBUTING.md`, dan `README.md`) diselaraskan dengan konsep internal pada 30 November 2026. Keputusan publish aset dan penyediaan `AuthGroups.php` sudah ditetapkan pemilik; file `tinjauan-dokumentasi.md` dihapus. Status uji integrasi/manual tetap `[r]`/`[ ]` dan belum dinyatakan lulus.

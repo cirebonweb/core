@@ -18,6 +18,38 @@ Dokumen ini melengkapi [daftar-kerja.md](daftar-kerja.md) sebagai riwayat sesi.
 - Sertakan timestamp dengan zona waktu jika diketahui.
 
 
+## 2026-11-30 — Cline (OpenAI) — Penutup Penyelarasan Dokumentasi Root
+
+- **Ringkasan:** Menyelesaikan penyelarasan dokumentasi root ke konsep `src/Dokumen` sesuai jawaban pemilik.
+- **Pekerjaan:**
+  - `[doc]` Menerapkan keputusan aset: `--public`/`--all` tetap mem-publish seluruh aset termasuk `plugin/` dan `vendor/`; copy/merge manual merupakan pilihan untuk pembaruan selektif atau menjaga kode custom APP.
+  - `[doc]` Menerapkan keputusan `AuthGroups.php`: CORE tidak menyediakan template; konfigurasi group Shield sepenuhnya dikelola APP melalui `app/Config/AuthGroups.php`.
+  - `[doc]` Menghapus `src/Dokumen/tinjauan-dokumentasi.md` karena semua temuan keselarasan sudah diselesaikan.
+  - `[doc]` Memperbarui `daftar-kerja.md`: penyelarasan dokumentasi root ditandai selesai; uji integrasi/manual tetap belum lulus.
+- **Verifikasi:** Membaca kembali dokumentasi root dan acuan konsep, termasuk penyelesaian keputusan pada `COMMAND.md` dan `ARSITEKTUR.md`. Pemeriksaan 10 dokumen Markdown lulus untuk code fence, tautan lokal, karakter pengganti encoding, dan `git diff --check`; seluruh perubahan lokal hanya Markdown. Tidak ada perubahan implementasi, migrasi, seeder, publish ke APP, atau uji runtime.
+- **Catatan:** Riwayat entri penyelarasan sebelumnya tetap dipertahankan sebagai catatan historis.
+
+## 2026-11-30 — Cline (OpenAI) — Penyelarasan Dokumentasi Root
+
+- **Ringkasan:** Menjadikan konsep pada `src/Dokumen` sebagai acuan dokumentasi root sesuai instruksi pengguna.
+- **Pekerjaan:**
+  - `[doc]` Menyelaraskan `ABOUT.md`, `ARSITEKTUR.md`, `COMMAND.md`, `CONTRIBUTING.md`, dan `README.md`: hierarki acuan, batas CORE/APP, hak akses multi-group, menu/filter, override profil, serta batas klaim pengujian.
+  - `[doc]` Memperbaiki diagram tujuan instalasi pada `Konsep.md` dan memperjelas prasyarat instance model untuk penyimpanan kolom tambahan pada `modul-profil.md`, tanpa mengubah konsep fitur.
+  - `[doc]` Menghapus temuan yang selesai dari tinjauan-dokumentasi.md; menyisakan keputusan publish aset rawatan dan penyediaan template `AuthGroups.php` untuk verifikasi pemilik.
+  - `[doc]` Memperbarui status penyelarasan dokumentasi pada `daftar-kerja.md` tanpa menandai uji integrasi sebagai lulus.
+- **Verifikasi:** Peninjauan dokumen acuan dan source publisher, konfigurasi, route, serta model/controller profil. Pemeriksaan akhir dokumentasi dilaporkan pada hasil sesi; tidak menjalankan migrasi, seeder, publish ke APP, atau uji runtime.
+- **Catatan:** Implementasi tidak diubah. Perbedaan konsep dan source tidak diputuskan sepihak.
+
+## 2026-11-30 — Cline (OpenAI)
+
+- **Ringkasan:** Menerjemahkan dokumentasi berbahasa Inggris ke bahasa Indonesia dengan mempertahankan istilah teknis dan contoh kode.
+- **Pekerjaan:**
+  - `[doc]` Menerjemahkan `ABOUT.md`, `COMMAND.md`, `CONTRIBUTING.md`, dan `README.md`, serta merapikan sisipan bahasa Inggris pada `ARSITEKTUR.md`.
+  - `[doc]` Menyesuaikan pedoman bahasa repository pada `CONTRIBUTING.md` dengan permintaan pengguna.
+  - `[doc]` Mencatat enam temuan keselarasan pada tinjauan-dokumentasi.md; konsep yang bertentangan tidak diubah otomatis.
+- **Verifikasi:** Membaca seluruh 10 dokumen Markdown awal dan membandingkan bagian terkait dengan publisher, konfigurasi, controller, serta model lokal. Tidak melakukan uji runtime APP karena perubahan hanya pada dokumentasi.
+- **Catatan:** Perubahan pengguna yang sudah ada pada `README.md` dan `modul-hak-akses.md` dipertahankan. Rincian pemeriksaan akhir dilaporkan pada hasil sesi.
+
 ## 2026-11-28 03:19:46 +07:00 — Copilot SDK (VS Code)
 
 - **Ringkasan:** Memperbaiki validasi server-side Telegram Chat ID yang menolak ID numerik valid seperti `987654321`.

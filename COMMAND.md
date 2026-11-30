@@ -1,22 +1,26 @@
-# 📦 Publish Commands Overview
+# 📦 Ringkasan Perintah Publish
 
-This document provides an overview of the available `php spark cirebonweb:publish` commands used to publish essential resources for the Cirebonweb CI4+ Admin Dashboard.
+Dokumen ini merangkum perintah `php spark cirebonweb:publish` yang tersedia untuk mem-publish sumber daya utama Cirebonweb CI4+ Admin Dashboard.
 
-Each command publishes selected bootstrap resources—such as configuration files,
-frontend assets, view templates, and writable data—into your project structure.
-CORE database migrations remain in the package and are run directly by CodeIgniter;
-they are not copied into the APP. Published resources are designed to be
-customizable and override-friendly.
+Setiap perintah mem-publish sumber daya bootstrap yang dipilih—seperti file konfigurasi,
+aset frontend, template view, dan data writable—ke struktur proyek Anda.
+Migrasi database CORE tetap berada di paket dan dijalankan langsung oleh CodeIgniter;
+migrasi tidak disalin ke APP. Sumber daya hasil publish dirancang agar
+dapat disesuaikan dan mudah di-override.
 
-Refer to the sections below for details on each publish option, including the resulting file structure and purpose.
+Lihat bagian-bagian di bawah untuk rincian setiap opsi publish, termasuk struktur file hasil publish dan kegunaannya.
 
-## ⚠️ Attention
-Please pay close attention, by running the command
+Dokumen ini mengikuti konsep pada [`src/Dokumen/Konsep.md`](src/Dokumen/Konsep.md)
+dan rincian modul yang dirujuknya. Jika konsep belum cocok dengan publisher,
+perbedaannya dinyatakan secara eksplisit, bukan dianggap sudah selesai.
+
+## ⚠️ Perhatian
+Perhatikan bahwa menjalankan perintah berikut:
 ```bash
 php spark cirebonweb:publish --all
 ```
 
- will run all the commands below.
+akan menjalankan semua grup publish di bawah ini.
 ```bash
 php spark cirebonweb:publish --config
 php spark cirebonweb:publish --controllers
@@ -44,6 +48,10 @@ php spark cirebonweb:publish --writable
 > `--all` menjalankan semua grup dan menyalin seluruh isi masing-masing sumber,
 > termasuk aset `plugin/`, `vendor/`, dan `upload/` dari `src/Publish/Public`.
 
+> Copy/merge manual merupakan pilihan untuk pembaruan selektif atau menjaga kode
+> custom APP, bukan pengecualian aset dari publisher. `--force` menimpa file
+> tujuan yang berbeda dan tidak menggabungkan kode.
+
 ### Instalasi APP baru
 
 Untuk instalasi APP yang baru dibuat dan belum memiliki kustomisasi, jalankan
@@ -67,12 +75,12 @@ diperlukan tanpa `--force`, lalu gabungkan perubahan yang dilewati secara
 manual. Tidak perlu menjalankan `--all`, `--force`, dan `--all --force`
 sebagai tiga perintah terpisah.
 
-## 🚀 Publish config
+## 🚀 Publish Konfigurasi
 ```bash
 php spark cirebonweb:publish --config
 ```
 
-### 📁 Config file to be published
+### 📁 File Konfigurasi yang Dipublish
 
 > Perintah ini mem-publish konfigurasi bootstrap dari `src/Publish/Config`,
 > termasuk konfigurasi vendor `CrbAkses.php` dan `CrbMenu.php`, serta contoh
@@ -106,7 +114,20 @@ lingkungan APP dan tidak dipublish. Pastikan konfigurasi database valid sebelum
 menjalankan migrasi. Alias `session` dan `group` disediakan pada konfigurasi
 filter hasil publish. Filter CSRF nonaktif secara bawaan; aktifkan setelah
 mengaudit semua form dan request AJAX.
-## 🚀 Publish controllers
+
+CORE tidak menyediakan template `AuthGroups.php`. APP mengelola daftar group
+dan default registrasi melalui `app/Config/AuthGroups.php` standar Shield.
+Pastikan group yang dirujuk policy, fitur, atau seeder terdaftar sebelum digunakan;
+publisher CORE tidak membuat daftar group tersebut.
+
+`CrbAkses::$modules` menggunakan `[]` untuk publik, `'session'` untuk semua
+user yang login, atau daftar group untuk anggota minimal satu group tersebut.
+Tidak ada bypass global `superadmin`. Kebijakan filter dan visibilitas menu
+memakai key yang sama; menu APP serta override label/ikon CORE berada di
+`CrbMenu`, bukan sebagai mapping role→menu di database. Lihat
+[`modul-hak-akses.md`](src/Dokumen/modul-hak-akses.md).
+
+## 🚀 Publish Controller
 ```bash
  php spark cirebonweb:publish --controllers
 ```
@@ -121,7 +142,7 @@ mengaudit semua form dan request AJAX.
 > | `Home.php` | ✅ dipublish sebagai contoh halaman awal APP |
 > | `Profil.php` | ✅ dipublish sebagai contoh override profil CORE |
 
-### 📁 controllers files to be published
+### 📁 File Controller yang Dipublish
 ```ruby
 app/
 └── Controllers/
@@ -135,7 +156,22 @@ app/
 dalam file tersebut. `Home.php` dan `Profil.php` adalah contoh yang dapat
 disesuaikan APP.
 
-## 🗄️ CORE database
+Class `App\Controllers\Profil` tidak otomatis dipakai setelah publish karena
+route bawaan menunjuk namespace CORE. Untuk mengaktifkannya, **ganti**
+pendaftaran grup profil, jangan mendaftarkan grup duplikat:
+
+```php
+$crb->profil()->routes($routes, [
+    'namespace' => 'App\\Controllers',
+    'filter'    => 'crbAkses:profil',
+]);
+```
+
+Isi hook `profilData()`, `profilView()`, atau `infoValidationRules()` sesuai
+kebutuhan APP dan pertahankan pemeriksaan akses CORE. Panduan lengkap:
+[`modul-profil.md`](src/Dokumen/modul-profil.md).
+
+## 🗄️ Database CORE
 
 Migrasi CORE berada di `src/Database/Migrations` dan ditemukan melalui namespace
 Composer. Setelah mengatur koneksi database APP, jalankan:
@@ -154,15 +190,16 @@ php spark db:seed 'Cirebonweb\Database\Seeds\SettingsSeeder'
 
 Tinjau isi seeder contoh sebelum dijalankan, terutama di lingkungan produksi.
 
-## 🚀 Publish public
+## 🚀 Publish Aset Publik
 ```bash
 php spark cirebonweb:publish --public
 ```
 
-### 📁 Asset files to be published
+### 📁 File Aset yang Dipublish
 
 > Grup `public` menyalin seluruh isi `src/Publish/Public`, termasuk `.htaccess`,
-> `plugin/`, `upload/`, dan `vendor/`.
+> `plugin/`, `upload/`, dan `vendor/`. Copy/merge manual dapat dipilih untuk
+> mengambil pembaruan tertentu atau mempertahankan kustomisasi APP.
 
 ```ruby
 public/
@@ -174,12 +211,18 @@ public/
     └── js/      # AdminLTE dan helper CORE
 ```
 
-Pada publish pertama, aset-aset tersebut ikut disalin otomatis. Jika file tujuan
+Pada implementasi saat ini, aset-aset tersebut ikut disalin otomatis. Jika file tujuan
 sudah ada dan isinya berbeda, publisher melewatinya kecuali `--force` digunakan.
 Gunakan `--force` hanya jika memang ingin mengganti salinan APP yang sudah
 disesuaikan.
 
-## 🚀 Publish views
+Periksa rencana tanpa menulis file sebelum menyalurkan pembaruan aset:
+
+```bash
+php spark cirebonweb:publish --public --dry-run
+```
+
+## 🚀 Publish View
 ```bash
 php spark cirebonweb:publish --views
 ```
@@ -187,7 +230,7 @@ php spark cirebonweb:publish --views
 > Grup `views` menyalin seluruh isi `src/Publish/Views`; tidak ada daftar file
 > yang dikecualikan.
 
-### 📁 View files to be published
+### 📁 File View yang Dipublish
 ```ruby
 app/
 └── Views/
@@ -204,12 +247,12 @@ app/
 
 `navbar_menu.php` dan `sidebar_menu.php` adalah titik penyesuaian navigasi APP.
 
-## 🚀 Publish writable
+## 🚀 Publish Writable
 ```bash
 php spark cirebonweb:publish --writable
 ```
 
-### 📁 Writable files to be published
+### 📁 File Writable yang Dipublish
 ```ruby
 writable/
 └── json/

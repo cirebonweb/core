@@ -36,7 +36,7 @@ pendukung lintas fitur dicatat terpisah dari modul fitur.
 
 | Modul/area | Fitur CORE saat ini | Lokasi implementasi utama | Dokumentasi konsep |
 | --- | --- | --- | --- |
-| Hak akses, user, dan menu | Integrasi Shield, group bawaan, pengelolaan group pada User List, route CORE, menu APP/CORE, dan visibilitas menu | `Config/CrbRoutes.php`, `Config/CoreMenu.php`, `Filters/CrbAkses.php`, `Helpers/crb_akses_helper.php`, `Helpers/crb_menu_helper.php`, `Publish/Config/CrbAkses.php`, `Publish/Config/CrbMenu.php` | [`modul-hak-akses.md`](modul-hak-akses.md) |
+| Hak akses, user, dan menu | Integrasi Shield, group yang dikonfigurasi APP, pengelolaan group pada User List, route CORE, menu APP/CORE, dan visibilitas menu | `Config/CrbRoutes.php`, `Config/CoreMenu.php`, `Filters/CrbAkses.php`, `Helpers/crb_akses_helper.php`, `Helpers/crb_menu_helper.php`, `Publish/Config/CrbAkses.php`, `Publish/Config/CrbMenu.php` | [`modul-hak-akses.md`](modul-hak-akses.md) |
 | Autentikasi dan profil | Halaman magic link, profil akun, perubahan informasi/foto, pengelolaan perangkat dan sesi, serta hook override profil untuk APP | `Controllers/Auth/`, `Controllers/Profil.php`, `Libraries/Auth*Librari.php`, `Models/Auth*Model.php`, `Views/shield/` | [`modul-profil.md`](modul-profil.md) |
 | Administrasi pengguna | Daftar dan perubahan akun, status, group, serta peninjauan riwayat login | `Controllers/User/`, `Controllers/Statistik.php`, `Models/UserModel.php`, `Models/UserProfilModel.php` | Belum disusun |
 | Pengaturan CORE | Pengaturan umum situs dan SMTP, logo, cache, serta optimasi/log database | `Controllers/Setting/`, `Models/SettingModel.php`, `Config/Crb.php` | Belum disusun |
@@ -61,7 +61,9 @@ catatan kerja atau percakapan yang belum dirangkum.
 
 ## Publikasi dan Database
 
-Publikasi adalah penyalinan file dari `src/Publish` ke proyek `app`.
+Publikasi adalah penyalinan file dari `src/Publish` ke proyek APP. Tujuan
+konfigurasi/controller/view berada di `app/`; `public/` dan `writable/`
+berada di root proyek, sejajar dengan `app/`.
 
 Migrasi CORE berada di `src/Database/Migrations`, bukan di `src/Publish`.
 Migrasi ditemukan melalui namespace Composer `Cirebonweb` dan ikut dijalankan
@@ -71,9 +73,18 @@ otomatis bersama migrasi.
 
 `src/Publish` berisi berkas bootstrap yang dapat disalin ke APP melalui perintah
 publish CORE. Fitur runtime CORE tetap berada di paket dan dimuat melalui
-namespace `Cirebonweb`. Aset `plugin/` dan `vendor/` di bawah `src/Publish/Public`
-adalah aset rawatan yang tidak ikut dipublish; APP menyalin atau menyelaraskannya
-secara manual. Aset instalasi seperti `upload/` dapat dipublish.
+namespace `Cirebonweb`. Seluruh isi grup sumber disalin secara rekursif;
+`--public` dan `--all` mencakup `plugin/`, `vendor/`, `upload/`, serta `.htaccess`
+di bawah `src/Publish/Public`.
+
+Penyaluran manual merupakan pilihan untuk mengambil file atau perubahan
+tertentu dari `src/Publish`, bukan pengecualian folder dari publisher. Jika
+salinan APP memiliki kode custom, gabungkan perubahan yang diperlukan secara
+manual, misalnya pembaruan `BaseController.php`. Jika salinan APP tidak memiliki
+kustomisasi yang perlu dipertahankan, pengguna dapat memilih `--force` pada
+grup yang diperlukan. Flag tersebut menimpa file tujuan yang berbeda; publisher
+tidak mengetahui apakah perbedaan berasal dari edit pengguna atau versi CORE
+lama. Tinjau seluruh cakupan grup dengan `--dry-run` sebelum menimpa file.
 
 `src/Publish/Controllers/BaseController.php` adalah template untuk
 `app/Controllers/BaseController.php`. APP boleh menambahkan kode sendiri dan
@@ -124,9 +135,12 @@ ada di riwayat `App`.
 
 ## Modul Hak Akses
 
-CORE menyediakan fitur, route, menu bawaan, group default, dan mekanisme umum;
+CORE menyediakan fitur, route, menu bawaan, integrasi group Shield, dan mekanisme umum;
 APP menentukan policy dan security proyek. Menu CORE berasal dari konfigurasi
 internal CORE dan otomatis digunakan jika APP tidak memberikan override.
+CORE tidak menyediakan template `AuthGroups.php`. Konfigurasi Shield
+`app/Config/AuthGroups.php`, termasuk daftar group dan default registrasi,
+sepenuhnya dikelola APP; sesuaikan dengan policy dan seeder yang digunakan.
 Menu APP dan CORE dapat ditampilkan bersama pada sidebar. APP menentukan
 kebijakan group per modul di `app/Config/CrbAkses.php`; definisi menu APP dan
 override tampilan menu CORE berada di `app/Config/CrbMenu.php`. `aksesMenu()`
@@ -156,57 +170,53 @@ Hanya berlaku untuk proyek baru, misalnya:
 `composer create-project codeigniter4/appstarter cirebonweb-app`.
 
 ```text
-app/
-├── Config/
-│   ├── App.php
-│   ├── Auth.php
-│   ├── Autoload.php
-│   ├── CrbAkses.php
-│   ├── CrbMenu.php
-│   ├── Filters.php
-│   ├── Pager.php
-│   ├── Routes.php
-│   └── Session.php
-├── Controllers/
-│   ├── BaseController.php
-│   └── Home.php
-├── Public/
-│   ├── plugin/*
-│   ├── upload/*
-│   ├── vendor/*
+project-root/
+├── app/
+│   ├── Config/       # App.php, Auth.php, Autoload.php, CrbAkses.php, CrbMenu.php,
+│   │                 # Filters.php, Pager.php, Routes.php, Session.php
+│   ├── Controllers/
+│   │   ├── BaseController.php
+│   │   ├── Home.php
+│   │   └── Profil.php
+│   └── Views/
+│       ├── layout/   # navbar_menu.php, sidebar_menu.php, template.php
+│       ├── plugin/   # css_tabel.php, js_tabel_form.php
+│       ├── home.php
+│       └── profil.php
+├── public/
+│   ├── plugin/       # aset rawatan; lihat kebijakan Publikasi dan Database
+│   ├── upload/
+│   ├── vendor/       # aset rawatan; lihat kebijakan Publikasi dan Database
 │   └── .htaccess
-├── Views/
-│   ├── layout/
-│   │   ├── navbar_menu.php
-│   │   ├── sidebar_menu.php
-│   │   └── template.php
-│   ├── plugin/
-│   │   ├── css_tabel.php
-│   │   └── js_tabel_form.php
-│   ├── home.php
-│   └── profil.php
-├── Writable/
-│   ├── flag/
-│   └── json/*
-└── .env (konfigurasi khusus lingkungan APP)
+├── writable/
+│   └── json/
+│       └── crb_cache.json
+└── .env              # konfigurasi khusus lingkungan APP
 ```
+
+### Keterangan struktur
+
+Controller `Profil.php` merupakan contoh override yang disalin ke APP, bukan
+pengganti controller CORE secara otomatis. Aktifkan melalui namespace grup
+route seperti bagian Override controller CORE oleh APP.
 
 ## Instalasi Lama
 
 APP yang sudah menggunakan vendor CORE:
 
 ```text
-app/
-├── Public/
-│   ├── plugin/*
-│   ├── vendor/*
-│   └── .htaccess
-└── Views/
-    ├── layout/
-    │   └── template.php
-    └── plugin/
-        ├── css_tabel.php
-        └── js_tabel_form.php
+project-root/
+├── app/
+│   └── Views/
+│       ├── layout/
+│       │   └── template.php
+│       └── plugin/
+│           ├── css_tabel.php
+│           └── js_tabel_form.php
+└── public/
+    ├── plugin/
+    ├── vendor/
+    └── .htaccess
 ```
 
 Konfigurasi, route awal APP, controller Home, view, aset instalasi, dan writable

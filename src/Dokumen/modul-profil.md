@@ -112,6 +112,15 @@ lewat `namespace` seperti bagian sebelumnya.
 Prasyarat bila data disimpan ke tabel: kolom tersedia (migrasi APP) dan kolom
 terdaftar di `$allowedFields` model APP yang memakai tabel `user_profil`.
 
+Controller CORE membuat instance `Cirebonweb\Models\UserProfilModel` secara
+langsung di constructor. Membuat class model APP saja tidak mengganti instance
+tersebut. Jika APP menyimpan kolom tambahan melalui `parent::updateInfo()`,
+subclass controller APP perlu memanggil `parent::__construct()`, lalu mengganti
+properti protected `$userProfilModel` dengan instance model APP yang memperluas
+model CORE. Model tersebut harus mempertahankan field bawaan dan menambahkan
+kolom APP pada `$allowedFields`; migrasi dan aturan validasinya juga disiapkan
+APP. Hook `infoValidationRules()` sendiri tidak menambah `$allowedFields`.
+
 ### 2. Mengubah sebagian perilaku — override method
 
 ```php

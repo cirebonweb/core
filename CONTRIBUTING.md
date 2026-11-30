@@ -1,81 +1,95 @@
-# 🤝 CONTRIBUTING
+# 🤝 Panduan Kontribusi
 
-Thank you for your interest in contributing to **cirebonweb/core**!
+Terima kasih atas minat Anda untuk berkontribusi pada **cirebonweb/core**!
 
-This package is designed to support maintainers, interns, and developers working with CodeIgniter 4. It includes modular publishing commands and customizable admin panels using AdminLTE and Shield authentication.
+Paket ini dirancang untuk mendukung maintainer, peserta magang, dan developer yang menggunakan CodeIgniter 4. Paket ini menyediakan perintah publish modular dan panel admin yang dapat disesuaikan menggunakan AdminLTE serta autentikasi Shield.
 
 ---
 
-## 🗂️ Documentation map
+## 🗂️ Peta Dokumentasi
 
-| Document | Audience | Contents |
+| Dokumen | Pembaca | Isi |
 |---|---|---|
-| `README.md` | package consumer | Features, installation, usage |
-| `ABOUT.md` | anyone | Project story and design philosophy |
-| `COMMAND.md` | package consumer | Publish options per group + resulting file tree |
-| `ARSITEKTUR.md` | core maintainer | Design rules and publish policy — **main reference** |
-| `src/Dokumen/Konsep.md` | core maintainer | CORE module index and concept reference |
-| `src/Dokumen/modul-hak-akses.md` | core maintainer | Access-control module decisions and behavior |
+| `README.md` | pengguna paket | Fitur, instalasi, penggunaan |
+| `ABOUT.md` | siapa saja | Latar belakang proyek dan filosofi desain |
+| `COMMAND.md` | pengguna paket | Opsi publish per grup + struktur file hasil publish |
+| `ARSITEKTUR.md` | maintainer core | Ringkasan arsitektur berdasarkan konsep internal |
+| `src/Dokumen/Konsep.md` | maintainer core | **Acuan konsep utama** dan indeks modul CORE |
+| `src/Dokumen/modul-hak-akses.md` | maintainer core | Keputusan dan perilaku modul hak akses |
+| `src/Dokumen/modul-profil.md` | maintainer core | Batas CORE/APP, hook, dan override profil |
+| `src/Dokumen/daftar-kerja.md` | maintainer core | Status implementasi dan bukti pengujian |
 
-### Where does documentation belong?
+### Di mana dokumentasi sebaiknya ditulis?
 
-- General CORE concepts and module index → `src/Dokumen/Konsep.md`.
-- Detailed module decisions → a focused `src/Dokumen/modul-*.md` linked from `Konsep.md`.
-- Design rules or publish policy → `ARSITEKTUR.md`.
-- Publish flags, file trees, manual config → `COMMAND.md`.
-- Consumer-facing install steps → `README.md`.
+- Konsep umum CORE dan indeks modul → `src/Dokumen/Konsep.md`.
+- Rincian keputusan modul → dokumen khusus `src/Dokumen/modul-*.md` yang ditautkan dari `Konsep.md`.
+- Aturan desain atau kebijakan publish → `ARSITEKTUR.md`.
+- Flag publish, struktur file, konfigurasi manual → `COMMAND.md`.
+- Langkah instalasi untuk pengguna paket → `README.md`.
 
----
-
-## 🧭 Philosophy
-
-We prioritize:
-- Maintainability and clarity over cleverness
-- Documentation that educates, not just explains
-- Helpers and modules that are auditable, override-friendly, and scalable
-- Local developer empowerment through Bahasa Indonesia PHPDoc comments
-
----
-
-## 🛠️ How to Contribute
-
-You can contribute in many ways:
-- Improve or translate documentation (especially PHPDoc blocks)
-- Refactor or extend helpers and publishing logic
-- Report bugs or suggest enhancements via [GitHub Issues](https://github.com/cirebonweb/core/issues)
-- Submit pull requests for new features or fixes
+Dokumen di root mengikuti konsep yang telah diputuskan pada `src/Dokumen/Konsep.md`
+dan rincian modul yang dirujuknya. `daftar-kerja.md` mencatat status pengujian,
+sedangkan `log-ai.md` merupakan riwayat pekerjaan, bukan pengganti keputusan
+konsep. Jika acuan saling bertentangan atau berbeda dari implementasi dan
+memerlukan keputusan pemilik, catat pertanyaannya dalam
+`src/Dokumen/tinjauan-dokumentasi.md`; jangan mengubah konsep secara sepihak.
+Hapus temuan yang telah selesai, dan hapus file tinjauan jika tidak ada temuan tersisa.
 
 ---
 
-## 📚 Guidelines
+## 🧭 Filosofi
 
-- Use PSR-12 coding standards
-- Keep helpers modular and testable
-- Prefer plain text documentation blocks for maintainers and interns
-- Avoid magic logic—make everything traceable and override-friendly
-- If adding new publishable resources, update `COMMAND.md` and `README.md`
-- If changing publish behaviour or design rules, update `ARSITEKTUR.md`
-- Core PHP comments are Bahasa Indonesia; repository documents (`*.md`) are English
-- Do not commit temporary or scratch files at the package root
+Kami mengutamakan:
+- Kemudahan perawatan dan kejelasan daripada kerumitan yang tidak perlu
+- Dokumentasi yang mendidik, bukan sekadar menjelaskan
+- Helper dan modul yang dapat diaudit, mudah di-override, dan scalable
+- Pemberdayaan developer lokal melalui komentar PHPDoc berbahasa Indonesia
 
 ---
 
-## 🌍 Language Note
+## 🛠️ Cara Berkontribusi
 
-Documentation inside the code (PHPDoc `/** ... */`) is written in **Bahasa Indonesia** to support local maintainers and interns. Feel free to contribute in English or Indonesian—both are welcome.
-
----
-
-## 🧪 Testing
-
-If you add new helpers or modules, please include basic PHPUnit tests or usage examples. We aim to make testing part of the educational starter kit.
+Anda dapat berkontribusi dengan berbagai cara:
+- Memperbaiki atau menerjemahkan dokumentasi (terutama blok PHPDoc)
+- Melakukan refactor atau mengembangkan helper dan logika publish
+- Melaporkan bug atau mengusulkan peningkatan melalui [GitHub Issues](https://github.com/cirebonweb/core/issues)
+- Mengajukan pull request untuk fitur baru atau perbaikan
 
 ---
 
-## 📝 License
+## 📚 Pedoman
 
-This project is licensed under the MIT License. By contributing, you agree that your code will be released under this license.
+- Gunakan standar penulisan kode PSR-12
+- Jaga agar helper tetap modular dan dapat diuji
+- Utamakan blok dokumentasi teks biasa untuk maintainer dan peserta magang
+- Hindari logika tersembunyi—pastikan semuanya dapat ditelusuri dan mudah di-override
+- Jika menambahkan sumber daya baru yang dapat dipublish, perbarui `COMMAND.md` dan `README.md`
+- Jika mengubah perilaku publish atau aturan desain, sepakati dan perbarui konsep pada `src/Dokumen` terlebih dahulu, lalu selaraskan dokumentasi root termasuk `ARSITEKTUR.md`
+- Komentar PHP core dan dokumen repository (`*.md`) menggunakan bahasa Indonesia; pertahankan istilah teknis, nama framework/library, identifier, perintah, dan path dalam bentuk aslinya
+- Jangan melakukan commit file sementara atau file percobaan di root paket
 
 ---
 
-We appreciate every contribution—big or small. Terima kasih!
+## 🌍 Catatan Bahasa
+
+Dokumentasi di dalam kode (PHPDoc `/** ... */`) dan dokumen repository (`*.md`) ditulis dalam **bahasa Indonesia** untuk mendukung maintainer lokal dan peserta magang. Istilah teknis tetap dipertahankan dalam bentuk aslinya. Kontribusi dalam bahasa Inggris maupun Indonesia tetap diterima; selaraskan bahasa dokumentasi akhir dengan pedoman ini.
+
+---
+
+## 🧪 Pengujian
+
+Jika menambahkan helper atau modul baru, sertakan pengujian PHPUnit dasar atau contoh penggunaan. Kami ingin menjadikan pengujian sebagai bagian dari starter kit pembelajaran.
+
+Ikuti arti status pada `src/Dokumen/daftar-kerja.md`. Lolos lint atau pemeriksaan
+terisolasi tidak menggantikan uji integrasi/manual APP; jangan menandai uji
+runtime berhasil tanpa bukti atau konfirmasi.
+
+---
+
+## 📝 Lisensi
+
+Proyek ini menggunakan lisensi MIT. Dengan berkontribusi, Anda menyetujui bahwa kode Anda akan dirilis dengan lisensi tersebut.
+
+---
+
+Kami menghargai setiap kontribusi, besar maupun kecil. Terima kasih!

@@ -5,11 +5,16 @@
 >
 > | Dokumen | Isi |
 > |---|---|
-> | `ARSITEKTUR.md` (file ini) | Aturan desain & kebijakan publish — **acuan utama**. |
+> | `ARSITEKTUR.md` (file ini) | Ringkasan aturan desain dan kebijakan publish berdasarkan konsep internal. |
 > | `COMMAND.md` | Tabel publish per grup + struktur file hasil publish. |
-> | `src/Dokumen/Konsep.md` | Indeks modul CORE dan sumber ringkasan konsep. |
+> | `src/Dokumen/Konsep.md` | **Acuan konsep utama** dan indeks modul CORE. |
 > | `src/Dokumen/modul-*.md` | Rincian konsep modul yang sudah dibahas. |
 > | `README.md` | Penjelasan fitur & cara pakai paket (untuk konsumen, terpisah dari dokumen internal). |
+
+Dokumen root mengikuti keputusan pada `src/Dokumen/Konsep.md` dan rincian modul
+yang dirujuknya. Status pengujian mengikuti `src/Dokumen/daftar-kerja.md`;
+catatan historis tidak menggantikan konsep final. Perbedaan yang belum memiliki
+keputusan dicatat pada `src/Dokumen/tinjauan-dokumentasi.md` selama masih ada temuan.
 
 ---
 
@@ -19,7 +24,7 @@ Pemilik core memakai paket ini untuk dua hal berbeda, dan keduanya tidak boleh s
 
 | # | Kebutuhan | Frekuensi | Konsekuensi desain |
 |---|---|---|---|
-| **1** | **Bootstrap proyek baru** — proyek baru tidak perlu setup `app/Config/*`, template AdminLTE, aset, filter satu per satu. | Sekali seumur proyek | File bootstrap tertentu di-publish ke `app/` dan `public/`. Setelah itu **tidak boleh** di-publish lagi. |
+| **1** | **Bootstrap proyek baru** — menyediakan konfigurasi, template, aset, dan contoh filter awal. | Saat instalasi | File bootstrap disalin ke APP. Pembaruan berikutnya ditinjau dan digabung manual; salinan yang sudah disesuaikan tidak ditimpa tanpa `--force`. |
 | **2** | **Update core terjadwal** — fitur `setting umum`, `optimasi`, `log email`, `user login` dsb. diperbarui berkala dan harus sampai ke semua proyek **tanpa menimpa pekerjaan app**. | Rutin, seumur paket | Fitur core **tidak boleh** hidup di `app/`. Harus dibaca langsung dari paket. |
 
 Kebutuhan 1 dan 2 dulunya saling bertabrakan karena file yang sama diletakkan di dua tempat (`src/Views/` **dan** `src/Publish/Views/`). Penyelesaiannya adalah **satu file, satu tempat** — lihat §3.
@@ -32,16 +37,21 @@ Klasifikasi konten paket, dasar untuk semua keputusan berikutnya:
 
 | Kategori | Definisi | Lokasi | Bisa diubah app? |
 |---|---|---|---|
-| **Fitur kunci** (core) | Persis sama di semua proyek, dan jelas miliknya core: auth, setting, cache, optimasi, log email, user & user-login, statistik, profil, layout, email template, helper, library, filter. | `src/` — dibaca via namespace `Cirebonweb\` | Tidak. Update core otomatis sampai ke semua proyek. |
+| **Fitur runtime** (core) | Controller, model, route, validasi dasar, helper, library, filter, dan view runtime bersama. | `src/` di luar sumber publish — dimuat dari paket | APP tidak menyalin implementasi. Perilaku diperluas melalui mekanisme override dan hook yang didokumentasikan. |
 | **Fleksibel** (app) | Tergantung proyek: dashboard, halaman CRUD produk, konfigurasi `.env`, nama database, daftar menu. | `app/` — milik app | Ya. Ini memang tugas app. |
-| **Sambungan** (bootstrap) | Boilerplate yang app butuh agar core bisa hidup, tapi setelah di-publish menjadi milik app: `Config/Autoload.php`, `Config/App.php`, `Config/Auth*.php`, `Config/Filters.php`, `Config/Session.php`, aset `public/`. | `src/Publish/` → disalin sekali ke `app/` | Ya — itu sebabnya di-publish. |
+| **Sambungan** (bootstrap) | Konfigurasi, `BaseController`, contoh `Home`/`Profil`, layout, view profil, aset, dan data writable untuk APP. | `src/Publish/` → `app/`, `public/`, atau `writable/` sesuai grup | Ya. Salinan milik APP; pembaruan tidak otomatis mengganti kustomisasi. |
+
+Pada modul Profil, controller/model/route merupakan milik CORE, sedangkan view,
+layout, JS, dan aset hasil penyaluran menjadi milik APP. Lihat
+[`modul-profil.md`](src/Dokumen/modul-profil.md) untuk batas dan hook yang tersedia.
 
 ### Kenapa `*_vendor` masih dipakai
 
-`*_vendor` bukan sekadar penanda visual, tapi **mekanisme anti-timpa**:
+`*_vendor` membedakan konten bersama CORE dari konten APP. Perlindungan file
+hasil publish dilakukan publisher berdasarkan isi file, bukan berdasarkan nama:
 
-- `src/Views/layout/navbar_vendor.php` — konten core, nama diberi `_vendor` karena **bukan** untuk di-publish, dan karena iaInject di dalam wrapper yang milik app.
-- `public/vendor/js/…` — aset helper JS milik core, dipisah dari aset app supaya jelas siapa pemiliknya dan aman saat publish ulang.
+- `src/Views/layout/navbar_vendor.php` — konten CORE yang dimuat dispatcher, bukan sumber publish.
+- `public/vendor/js/…` — salinan aset bersama CORE di APP; pembaruannya perlu ditinjau agar tidak menimpa kustomisasi APP.
 
 Dispatcher `layout/navbar.php` dan `layout/sidebar.php` menggabungkan keduanya:
 
@@ -54,7 +64,8 @@ src/Views/layout/navbar_vendor.php   (milik core, selalu ada)  ← ditulis setel
 
 ## 3. Aturan namespace view —WAJIB dibaca
 
-Dua hal ini sering tertukar dan keduanya sudah terbukti secara empiris:
+Dispatcher CORE menggunakan tiga aturan berikut. Contoh ini mengikuti source
+lokal; sesi dokumentasi ini tidak melakukan pengujian runtime framework:
 
 1. **Memanggil view core wajib pakai prefix `Cirebonweb\`.**
    `$this->include('layout/navbar')` → error `Berkas tidak valid: "layout/navbar.php"`.
@@ -86,8 +97,10 @@ foreach ($views as $view => $file) {
 ```
 
 > Konsekuensi penting: **file core di `src/Views/` tidak pernah masuk `app/Views/`.**
-> App yang ingin menimpa sebuah view core cukup membuat file dengan nama yang sama di `app/Views/`
-> — CI4 memprioritaskan `App\` di atas `Cirebonweb\`.
+> View bootstrap di `src/Publish/Views/` dapat disesuaikan setelah disalin ke APP.
+> Untuk mengganti view profil, APP dapat memakai hook `profilView()` pada subclass
+> controller dan mengarahkan namespace grup route ke APP. Jangan menganggap file
+> APP dengan nama sama otomatis menggantikan pemanggilan view ber-namespace CORE.
 
 ---
 
@@ -100,7 +113,7 @@ Perintah: `php spark cirebonweb:publish [--all|--config|--controllers|--views|--
 | `--config` | `src/Publish/Config` → `app/Config` | Sekali, saat setup awal. |
 | `--controllers` | `src/Publish/Controllers` → `app/Controllers` | Sekali, termasuk `BaseController` untuk controller CORE serta contoh `Home` dan `Profil`. |
 | `--views` | `src/Publish/Views` → `app/Views` | Sekali, untuk view bootstrap dan titik penyesuaian navigasi APP. |
-| `--public` | `src/Publish/Public` → `public/` | Sekali. Aset statis. |
+| `--public` | `src/Publish/Public` → `public/` | Seluruh aset statis, termasuk `plugin/`, `vendor/`, dan `upload/`; lihat §4c. |
 | `--writable` | `src/Publish/Writable` → `writable/` | Sekali. Runtime `json/crb_cache.json`. |
 | `--force` | modifier | Menimpa file yang isinya sudah diedit app. Tanpa ini, file yang berubah **dilewati**. |
 
@@ -119,14 +132,14 @@ paket dengan `php spark migrate --all`; migrasi tidak dipublish ke APP.
   bertanggung jawab menyesuaikan policy-nya; route CORE tanpa filter tetap publik.
   Routes bawaan skeleton CI4 diganti secara otomatis; route APP yang telah
   dikustomisasi tidak ditimpa tanpa `--force`.
-- Grup publish menyalin seluruh isi folder sumber secara rekursif. Untuk `--public`, ini mencakup `plugin/`, `vendor/`, `upload/`, dan `.htaccess`; untuk `--views` dan `--controllers`, seluruh file sumber ikut disalin.
+- Publisher menyalin seluruh isi folder sumber secara rekursif. Untuk `--public`, ini mencakup `plugin/`, `vendor/`, `upload/`, dan `.htaccess`. Copy/merge manual adalah pilihan untuk pembaruan selektif atau file custom APP.
 - Tanpa `--force`, file tujuan yang berbeda dilewati; `--force` menimpa salinan APP yang telah disesuaikan.
 - Publish **tidak** pernah menyalin `src/Views/` (isi `Cirebonweb\`) ke `app/Views/`. Itu batas anti-timpa yang utama.
 
 ### Perilaku anti-timpa
 
 Tanpa `--force`, file yang isinya sudah berbeda **tidak** ditimpa; laporan menandai `!` dan menghitungnya "dilewati".
-Perbandingan memakai `filesize` + `hash_file('xxh128')` — bukan `filemtime`, karena hasil publish mempertahankan timestamp sumber sehingga perbandingan waktu selalu dianggap sama.
+Perbandingan memakai `filesize` + `hash_file('xxh128')`, bukan `filemtime`, sehingga pemeriksaan didasarkan pada isi file, bukan waktu modifikasinya.
 Pengecualian saat bootstrap: `Routes.php` dan `Home.php` bawaan skeleton CI4
 dikenali lalu diganti dengan contoh CORE. Jika kedua file tersebut sudah
 dikustomisasi, aturan anti-timpa biasa tetap berlaku.
@@ -137,7 +150,7 @@ dikustomisasi, aturan anti-timpa biasa tetap berlaku.
 
 #### Helper core wajib ber-namespace penuh
 
-`helper()` di CI4 hanya mencari nama polos di `APPPATH/Helpers`. Helper core tinggal di paket, jadi harus ditulis dengan namespace:
+Konfigurasi autoload hasil publish memanggil helper CORE dengan namespace eksplisit. Pertahankan pola tersebut:
 
 ```php
 // app/Config/Autoload.php
@@ -146,6 +159,8 @@ public $helpers = [
     'setting',
     'Cirebonweb\crb_asset',   // bukan 'crb_asset'
     'Cirebonweb\crb_format',
+    'Cirebonweb\crb_akses',
+    'Cirebonweb\crb_menu',
 ];
 ```
 
@@ -172,14 +187,14 @@ hapus data tersebut sebelum menjalankan seeder di lingkungan produksi.
 
 ## 4c. Aset publik
 
-Perintah `--public` dan `--all` menyalin seluruh isi `src/Publish/Public/` ke
-`public/`, termasuk aset AdminLTE, plugin, helper CORE, logo, dan `.htaccess`.
-Tidak ada folder aset yang dikecualikan dari publish.
+Perintah `--public` dan `--all` menyalin seluruh isi `src/Publish/Public/`,
+termasuk `plugin/`, `vendor/`, `upload/`, dan `.htaccess`, sesuai konsep yang
+ditetapkan pemilik. Sumber aset dirawat CORE, sedangkan salinannya berada di APP.
 
-Pada instalasi awal, file sumber disalin otomatis. Jika file tujuan sudah ada
-dengan isi berbeda, publisher melewatinya tanpa `--force`; gunakan `--force`
-hanya bila memang ingin mengganti salinan APP yang sudah disesuaikan. Sumber
-aset tetap dirawat di paket CORE, sementara salinan hasil publish berada di APP.
+Copy/merge manual dapat dipilih untuk pembaruan selektif atau mempertahankan
+kode custom APP. Jika salinan tujuan boleh diganti, gunakan `--force` pada grup
+yang diperlukan; flag tersebut menimpa file, bukan menggabungkan kode. Gunakan
+`--dry-run` untuk memeriksa dampak. Tanpa `--force`, file tujuan yang berbeda dilewati.
 
 ### Struktur `public/vendor/`
 
@@ -233,8 +248,8 @@ public/plugin/
     └── sweetalert2.min.js
 ```
 
-> Aset plugin dipublish bersama sumber CORE. Tinjau pemakaiannya sebelum
-> menghapus atau menambahkannya.
+> Seluruh sumber aset di atas ikut publish. Untuk pembaruan selektif, APP dapat
+> menyalin atau menggabungkan file tertentu secara manual.
 
 
 ---
@@ -253,8 +268,8 @@ Tujuannya: **semua aset bersama di satu folder** (`public/vendor/`) sehingga jel
 
 ## 4e. GeoIP & tabel `user_login` sudah dihapus sepenuhnya — [SELESAI]
 
-Core tidak pernah memakai pelacakan lokasi. Paket `geoip2/maxmind` beserta fallback API
-(`ipapi.co`, `geojs.io`) sudah dibuang, karena: menambah dependensi berat, rely ke layanan
+CORE saat ini tidak memakai pelacakan lokasi. Paket `geoip2/maxmind` beserta fallback API
+(`ipapi.co`, `geojs.io`) sudah dibuang, karena: menambah dependensi berat, bergantung pada layanan
 pihak ketiga, dan lambat (HTTP timeout di setiap request login).
 
 Yang dibuang bukan sekadar kolom, tapi **seluruh tabel `user_login`** — lihat migrasi
@@ -276,18 +291,19 @@ Project yang tabelnya sudah ada perlu menjalankan migration `HapusTabelUserLogin
 
 ## 4f. Saat mengedit `*.min.js` hati-hati
 
-File JS core Though bernama `.min.js` tetap berupa kode terbaca. Dua jebakan yang sudah pernah terjadi:
+File JS core meskipun bernama `.min.js` tetap berupa kode terbaca. Dua jebakan yang sudah pernah terjadi:
 
 1. **Penggantian string berulang** bisa menghasilkan `Lokasi.vendor()+Lokasi.vendor()+"…"`. Selalu cek hasilnya.
 2. **String di dalam JS yang sudah di-escape** bisa menghasilkan `"path"",` — dengan kutip ganda menggantung.
 
-Mandatory setelah mengubah JS mana pun: `node --check <file>`. Core tidak punya lint di CI, jadi ini satu-satunya
-penjaga yangandal.
+Wajib setelah mengubah JS mana pun: `node --check <file>`. Core tidak punya lint di CI, jadi ini satu-satunya
+penjaga yang andal.
 
 ## 4g. Nama service core tidak boleh bentrok dengan CI4
 
-`Config\Services` milik core me-override `Config\Services`. Menambahkan method bernama `cache()` akan
-menghapus `service('cache')` bawaan CI4 (CacheInterface), dan ResponseCache langsung TypeError.
+Service CORE berada pada `Cirebonweb\Config\Services`. Jangan menambahkan
+method bernama `cache()` yang berbenturan dengan service cache bawaan CI4;
+gunakan nama khusus untuk service CORE agar tidak merusak pemanggil cache framework.
 
 Aturannya: nama method core memakai prefix yang pasti tidak dipakai framework — contoh `cirebonweb()`,
 `dropdown()`, `cacheTtl()`.
@@ -320,7 +336,9 @@ hanya menampilkan sesi yang masih berada dalam jendela kedaluwarsa.
 
 ## 5. Prefiks URL: `/vendor/`
 
-Semua halaman bawaan core berada di bawah `/vendor/…`; halaman app berada langsung di root.
+Halaman administrasi CORE memakai `/vendor/…`. Profil (`/profil`), dropdown
+(`/dropdown/…`), dan route autentikasi merupakan pengecualian; halaman APP
+menggunakan URL yang ditetapkan APP.
 Path-nya **datar** (tidak bersarang) supaya ringkas dan mudah dibaca:
 
 | Core | App |
@@ -340,7 +358,17 @@ Tujuannya: dari URL saja sudah jelas mana core mana project.
 
 ### Jangan menulis path core secara hardcode
 
-Di view PHP pakai `url_to()` / `site_url()`. Di JS, jangan hardcode path — pakai `Lokasi.vendor()`:
+Di view PHP pakai `url_to()` / `site_url()`. Untuk item menu dan endpoint AJAX
+yang memiliki key menu, gunakan peta URL layout `CrbMenu.url(key, endpoint)`:
+
+```js
+CirebonwebForm.Fetch(CrbMenu.url('vendor.user-list', 'get-id'), data, 'POST', {});
+```
+
+Key harus menunjuk item dengan URL; endpoint tetap didaftarkan dan dilindungi
+filter route. Label menu yang cocok dengan URL menjadi judul halaman/tab,
+sedangkan `pageTitle` menjadi fallback. Untuk endpoint CORE yang belum memakai
+peta menu, gunakan `Lokasi.vendor()` daripada hardcode path:
 
 ```php
 // template.php menyuntik basis URL ke JS
@@ -351,7 +379,7 @@ const urlVendor = '<?= rtrim(site_url('vendor'), '/') ?>/';
 // core.min.js
 vendor: function () { return typeof urlVendor === 'string' ? urlVendor : '/vendor/'; }
 
-// page_*.min.js — WAJIB lewat Lokasi.vendor(), endpoint TIDAK boleh path relatif
+// Endpoint CORE tanpa peta menu — gunakan basis URL, bukan path relatif
 CirebonwebStat({ endpoint: Lokasi.vendor() + 'statistik/user-list' })
 CirebonwebForm.Fetch(Lokasi.vendor() + 'log-email/hapus', { ids: ids }, 'POST', {})
 ```
@@ -363,13 +391,12 @@ CirebonwebForm.Fetch(Lokasi.vendor() + 'log-email/hapus', { ids: ids }, 'POST', 
 
 ## 6. Config: pola extendable
 
-**CI4 mengabaikan namespace file config** dan membaca class aslinya. Karena itu file config core
-selalu berada di namespace `Cirebonweb\Config\`, sehingga app bisa meng-extend-nya (pola Shield):
+Konfigurasi runtime CORE seperti `Crb` berada di namespace `Cirebonweb\Config`.
+APP dapat memperluasnya melalui konfigurasi proyek, bukan mengedit file vendor:
 
 ```php
 namespace Config;
 
-use CodeIgniter\Config\Services as BaseServices;
 use Cirebonweb\Config\Crb as BaseCrb;
 
 class Crb extends BaseCrb
@@ -378,8 +405,47 @@ class Crb extends BaseCrb
 }
 ```
 
-`config('Crb')` memuat: `cache` + method `cacheTtl()`, `crud` (`length`, `lengthMenu`, `searchDelay`),
-`permission` (`defaultDeny`, `superGroup`, `superAll`).
+`config('Crb')` menyediakan `cache`, method `cacheTtl()`, dan `crud`
+(`length`, `lengthMenu`, `searchDelay`, `defaultOrder`). Kebijakan akses modul
+bukan properti `Crb`; APP mengelolanya melalui `CrbAkses::$modules`.
+
+### Hak akses dan menu
+
+- `[]` berarti publik; `'session'` berarti seluruh user yang sudah login;
+  daftar group mengizinkan anggota minimal satu group tersebut.
+- User dapat memiliki satu atau beberapa group melalui Shield. Tidak ada
+  bypass global `superadmin`; tambahkan group itu secara eksplisit jika perlu.
+- Filter route `crbAkses` dan helper `aksesMenu()` membaca key kebijakan yang
+  sama. Visibilitas menu tidak menggantikan otorisasi request.
+- Menu APP berada pada `CrbMenu::$menuApp`; override CORE hanya label/ikon
+  melalui `$menuCore`, bukan key/URL atau kebijakan akses.
+- Tidak ada database mapping role→menu, sinkronisasi menu, atau sistem
+  permission CRUD tambahan. APP dapat memakai fasilitas permission Shield.
+- `AuthGroups.php` standar Shield sepenuhnya dikelola APP; CORE tidak menyediakan
+  template atau menetapkan default registrasi. `CrbAkses.php` disediakan sebagai
+  bootstrap CORE, lalu kebijakan modulnya disesuaikan APP secara manual.
+
+Rincian aturan pemberian group pada User List, label `title` dari `AuthGroups`,
+dan keamanan endpoint tersedia di
+[`modul-hak-akses.md`](src/Dokumen/modul-hak-akses.md).
+
+### Override controller CORE
+
+Membuat class APP dengan nama yang sama tidak otomatis mengganti route CORE.
+Untuk profil, ubah namespace grup dan isi hook yang diperlukan:
+
+```php
+$crb->profil()->routes($routes, [
+    'namespace' => 'App\\Controllers',
+    'filter'    => 'crbAkses:profil',
+]);
+```
+
+Subclass APP memperluas `Cirebonweb\Controllers\Profil`, bukan menyalin isinya.
+Hook yang tersedia: `profilData()`, `profilView()`, dan `infoValidationRules()`.
+Method aksi tetap `public`. Pemilik dapat mengelola profil sendiri; profil user
+lain memerlukan policy `vendor.user-list`, termasuk endpoint perubahannya.
+Lihat [`modul-profil.md`](src/Dokumen/modul-profil.md).
 
 ---
 

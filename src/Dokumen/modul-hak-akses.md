@@ -10,7 +10,7 @@ CORE = menyediakan fitur/capability
 APP  = menentukan policy + security
 ```
 
-CORE menyediakan fitur, route, menu bawaan, group default, dan mekanisme umum.
+CORE menyediakan fitur, route, menu bawaan, integrasi group Shield, dan mekanisme umum.
 APP memegang kendali atas kebijakan proyek dan keamanan route melalui
 konfigurasi vendor `app/Config/CrbAkses.php` dan `app/Config/CrbMenu.php`.
 
@@ -27,20 +27,28 @@ mengarahkan user ke halaman login Shield.
 
 ## 2. Group dan user
 
-CodeIgniter Shield menjadi fondasi authentication dan group. Konsep penggunaan
-CORE adalah satu user memiliki satu group, dengan relasi Shield
-`auth_groups_users`.
+CodeIgniter Shield menjadi fondasi authentication dan group. Satu user dapat
+memiliki satu atau beberapa group terdaftar melalui relasi Shield
+`auth_groups_users`. User tetap memiliki satu identitas/ID. Hak akses modul
+bersifat aditif: user dapat membuka modul jika menjadi anggota minimal satu
+group yang diizinkan pada modul tersebut. APP dapat memperketat kebijakan
+sesuai kebutuhan proyek, tetapi CORE tidak membatasi user menjadi satu group.
 
-CORE menyediakan group default `superadmin`, `admin`, `user`, `developer`, dan
-`beta`; group default registrasi adalah `user`. APP boleh menyesuaikan
-konfigurasi group dan menambahkan group sesuai kebutuhan. Custom group adalah
+Dukungan multi-group pada User List telah diterapkan pada 25 November 2026,
+termasuk Select2 multi-value, pembacaan group, dan validasi/penerapan group
+pada server (lihat [log-ai.md](log-ai.md) dan [daftar-kerja.md](daftar-kerja.md)).
+Revisi dokumentasi 30 November 2026 menyelaraskan konsep ini dengan source;
+tidak mengubah implementasi atau menyatakan uji runtime baru.
+
+Daftar group dan default registrasi ditentukan APP melalui konfigurasi standar
+Shield `app/Config/AuthGroups.php`. CORE tidak menyediakan atau mem-publish
+template `AuthGroups.php`; kewenangan pengaturannya sepenuhnya milik APP.
+Nama `superadmin`, `admin`, `user`, dan `developer` dipakai oleh aturan internal
+User List; contoh konfigurasi proyek juga dapat memakai `beta`. Nama-nama ini
+bukan daftar group yang otomatis dibuat publisher CORE. APP memastikan group
+yang dirujuk policy, fitur, atau seeder terdaftar pada konfigurasi Shield dan
+menetapkan default registrasi sesuai kebutuhan. Custom group merupakan
 kebutuhan APP dan tidak menjadikan CORE bergantung pada domain bisnis.
-
-`src/Publish/Config/AuthGroups.php` adalah konfigurasi proyek yang memperluas
-konfigurasi bawaan Shield. File ini diperlukan agar group default dan daftar
-group CORE tersedia setelah dipublish ke APP; konfigurasi bawaan Shield tidak
-otomatis menyediakan seluruh daftar group CORE. APP dapat menyesuaikan
-konfigurasi tersebut sesuai kebutuhan proyek.
 
 `src/Publish/Config/Auth.php` juga memperluas konfigurasi Shield. CORE
 mempertahankannya karena pemetaan `$views` mengarahkan halaman autentikasi ke
@@ -52,7 +60,7 @@ bawaannya.
 Aturan ini adalah aturan internal fitur pengelolaan user CORE, bukan kebijakan
 keamanan route:
 
-- `superadmin` dapat memilih group yang terdaftar pada konfigurasi `AuthGroups`.
+- `superadmin` dapat memilih satu atau beberapa group yang terdaftar pada konfigurasi `AuthGroups`.
 - `admin` dan `developer` hanya dapat menetapkan group `user`.
 - `admin` dan `developer` tidak dapat mengubah group akun yang sudah memiliki
   group istimewa.
@@ -305,14 +313,31 @@ yang sesuai.
 
 ## 6. Cakupan hak akses
 
-Hak akses tahap ini berfokus pada route/module-level. Tidak ada sistem
-permission CRUD atau permission per aksi. APP mengatur group modul melalui
-`CrbAkses::$modules`.
+Hak akses CORE berfokus pada route/module-level. APP mengatur group modul
+melalui `CrbAkses::$modules`. CORE tidak menyediakan sistem permission CRUD
+atau permission per aksi tambahan; fasilitas group dan permission Shield
+tetap tersedia bagi APP.
+
+Akses modul/menu tidak otomatis memberikan wewenang untuk seluruh aktivitas
+bisnis, misalnya menambah, mengubah, atau menghapus data. APP menentukan
+wewenang umum per group, pembatasan data dan validasi backend. Jika diperlukan,
+APP dapat menggunakan permission Shield berdasarkan group atau pengecualian
+individual yang terkendali. Tidak perlu menduplikasi fasilitas Shield atau
+membuat tabel mapping menu. Bentuk kebijakan bisnis tetap tanggung jawab APP,
+bukan kontrak baru CORE.
 
 CORE tidak memaksakan bypass global `superadmin`. APP dapat mencantumkan
 `superadmin` pada daftar group tiap modul bila akses diperlukan. Aturan
 superadmin pada User List CORE hanya berlaku untuk pemberian group dan bukan
 bypass keamanan route.
+
+Penjelasan desain (30 November 2026): sesuai prinsip pada bagian 1, CORE
+bersifat reusable dan tidak menentukan kewenangan bisnis atas nama APP.
+APP dapat memberi Owner akses semua modul sesuai kebijakannya sendiri;
+akses tersebut tidak otomatis memberikan izin mutasi, permission khusus,
+atau pengecualian terhadap validasi domain dan keamanan backend. Penjelasan
+ini merupakan penjabaran prinsip arsitektur yang berlaku, bukan kutipan
+alasan historis yang pernah dicatat secara eksplisit.
 
 ## 7. Data dan sinkronisasi
 
@@ -337,12 +362,12 @@ tombol sinkronisasi. APP mendefinisikan group per modul pada
 | Kebijakan `session` | Semua group dapat mengakses setelah login Shield |
 | Key kebijakan tidak ada | Kesalahan konfigurasi; tidak ada akses yang diberikan |
 | Route nonpublik | Dilindungi `crbAkses` atau filter keamanan APP lain, termasuk endpoint AJAX/API |
-| Group user | Satu group per user |
-| Group default | `superadmin`, `admin`, `user`, `developer`, `beta`; registrasi `user` |
-| User List CORE | `superadmin` memilih group `AuthGroups`; admin/developer hanya `user` dan tidak mengubah target istimewa |
+| Group user | Satu atau beberapa group terdaftar per user; akses modul jika salah satu group diizinkan |
+| Konfigurasi group | Milik APP melalui `AuthGroups.php` standar Shield; CORE tidak menyediakan template atau menetapkan default registrasi |
+| User List CORE | `superadmin` memilih satu atau beberapa group `AuthGroups`; admin/developer hanya `user` dan tidak mengubah target istimewa |
 | Role → menu | Tidak disimpan di database |
 | Sinkronisasi menu | Tidak ada |
-| Permission CRUD/action | Tidak termasuk tahap ini |
+| Permission CRUD/action | Kebijakan APP; CORE tidak menyediakan sistem tambahan, APP dapat memakai fasilitas Shield |
 | Bypass global `superadmin` | Tidak dipaksakan CORE |
 
 ## 9. Kriteria kesesuaian implementasi
@@ -351,7 +376,8 @@ tombol sinkronisasi. APP mendefinisikan group per modul pada
 - `aksesMenu()` dan filter route membaca sumber kebijakan yang sama.
 - `CrbMenu` tidak menjadi sumber mapping group → menu/security.
 - Tidak ada database, migration, seeder, atau sinkronisasi role/menu.
-- Tidak ada permission CRUD/action maupun bypass global `superadmin`.
+- CORE tidak menambahkan sistem permission CRUD/action atau bypass global `superadmin`; kebijakan bisnis tetap ditetapkan APP.
+- User List mendukung beberapa group terdaftar bagi aktor yang berwenang; akses modul memakai kecocokan salah satu group.
 - Validasi pemberian group di User List tetap dilakukan server-side.
 - Menu APP dan menu internal CORE tetap dapat ditampilkan melalui dispatcher sidebar.
 

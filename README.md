@@ -1,148 +1,184 @@
-## Cirebonweb CI4+ All-in-One Admin Dashboard
+## Cirebonweb CI4+ — Admin Dashboard Terpadu
 
-![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
+![Lisensi: MIT](https://img.shields.io/badge/Lisensi-MIT-green.svg)
+[![Tentang](https://img.shields.io/badge/Tentang-Latar%20Belakang%20Proyek-blue)](ABOUT.md)
+[![Kontribusi](https://img.shields.io/badge/Kontribusi-Panduan-orange)](CONTRIBUTING.md)
+[![Riwayat Perubahan](https://img.shields.io/badge/Perubahan-Riwayat%20Versi-yellow)](https://github.com/cirebonweb/core/tags)
+[![Perintah](https://img.shields.io/badge/Perintah-Opsi%20Publish-purple)](COMMAND.md)
 
-## [Releases](https://github.com/cirebonweb/core/releases)
+## [Rilis](https://github.com/cirebonweb/core/releases)
 
-Versi CORE saat ini: **1.0.5**. APP baru dapat memasang rilis stabil terbaru dengan
+Versi CORE: **1.0.6**. APP baru dapat memasang rilis stabil terbaru dengan
 `composer require cirebonweb/core`.
 
-[![About](https://img.shields.io/badge/About-Project%20Story-blue)](ABOUT.md)
-[![Contributing](https://img.shields.io/badge/Contributing-Guide-orange)](CONTRIBUTING.md)
-[![Changelog](https://img.shields.io/badge/Changelog-Version%20History-yellow)](https://github.com/cirebonweb/core/tags)
-[![Commands](https://img.shields.io/badge/Commands-Publish%20Options-purple)](COMMAND.md)
+Cirebonweb CI4+ adalah paket admin dashboard berbasis CodeIgniter 4. Pasang
+paket ini dan publish sumber daya bootstrap-nya dengan `php spark
+cirebonweb:publish --all` untuk menambahkan konfigurasi CORE, route awal, dan
+contoh halaman beranda ke APP baru.
 
-Cirebonweb CI4+ is an admin dashboard package built on CodeIgniter 4. Install
-the package and publish its bootstrap resources with `php spark
-cirebonweb:publish --all` to add the CORE configuration, starter routes, and
-example home page to a new APP.
+Setelah publish, atur nilai khusus lingkungan APP seperti koneksi database
+dan kunci enkripsi. Perintah `--all` mem-publish konfigurasi bootstrap
+dan seluruh aset publik, termasuk `plugin/` dan `vendor/`. Fitur runtime CORE
+tetap berada di paket dan dimuat langsung oleh APP. View bootstrap, layout,
+halaman profil, serta aset yang disalin menjadi tanggung jawab APP dan perlu
+diselaraskan saat menerima pembaruan.
 
-After publishing, set environment-specific APP values such as the database
-connection and encryption key. The `--all` command publishes the bootstrap
-configuration and public assets; CORE features themselves remain in the package
-and are loaded directly by the APP.
+> **Pembaruan APP:** copy/merge manual dapat dipilih untuk mengambil perubahan
+> tertentu atau mempertahankan kode custom, misalnya pada `BaseController.php`.
+> Jika salinan tujuan boleh diganti, gunakan `--force` pada grup yang diperlukan.
+> Flag ini menimpa file yang berbeda, bukan menggabungkan kode. Periksa rencana
+> dengan `--dry-run` terlebih dahulu.
 
-Designed for maintainers, interns, and scalable systems. Built with clarity, auditability, and frontend control in mind.
-A modular, production-ready admin dashboard built on **CodeIgniter 4+** and **AdminLTE 3.2**. Includes:
+Dirancang untuk maintainer, peserta magang, dan sistem yang scalable, dengan mengutamakan kejelasan, kemudahan audit, serta kendali frontend.
+Admin dashboard modular berbasis **CodeIgniter 4+** dan **AdminLTE 3.2**. Fitur yang tersedia:
 
-- Frontend configuration via **CI4 Settings**
-- Login history with **device detection** (parsed from Shield `auth_logins.user_agent`
-  at read time via `crb_device` helper + `device_<md5>` cache — no GeoIP / no location tracking)
-- Email delivery with **HTML templates** + delivery log (`log_email`)
-- Cache management with **custom helpers** (`crb_cache.json` runtime + `Config\Crb` default)
-- Active session tracking (`auth_sesi`, inspired by Laravel Jetstream)
+- Konfigurasi frontend melalui **CI4 Settings**
+- Riwayat login dengan **deteksi perangkat** (di-parse dari Shield `auth_logins.user_agent`
+  saat pembacaan melalui helper `crb_device` + cache `device_<md5>` — tanpa GeoIP / pelacakan lokasi)
+- Pengiriman email dengan **template HTML** + log pengiriman (`log_email`)
+- Pengelolaan cache dengan **helper khusus** (`crb_cache.json` sebagai runtime + `Config\\Crb` sebagai default)
+- Pelacakan sesi aktif (`auth_sesi`, terinspirasi dari Laravel Jetstream)
+- Hak akses modul dan visibilitas menu dari satu kebijakan APP (`CrbAkses::$modules`), dengan dukungan satu atau beberapa group per user
+- Menu APP melalui `CrbMenu::$menuApp` dan override label/ikon menu CORE melalui `CrbMenu::$menuCore`
 
-## ✨ Features
+### Status pengujian
 
-### 🖥️ Frontend Pages
+Uji manual APP pada 28 November 2026 telah mengonfirmasi halaman vendor dan
+fungsi terkait yang dilaporkan pengguna. Pengujian APP bersih, variasi
+otorisasi, dan sejumlah uji integrasi masih belum lengkap. Pengujian pengiriman
+email/SMTP, reset password, serta magic link ditunda sampai lingkungan
+online/hosting. Sesi perangkat masih dalam tahap trial. Lihat
+[`daftar-kerja.md`](src/Dokumen/daftar-kerja.md) untuk rincian; dokumentasi ini
+tidak menyatakan seluruh skenario production sudah terverifikasi.
 
-- 📸 Profile photo upload with client-side compression using Pica (table `user_profil`)
-- 🔐 Active device session tracking, inspired by Laravel Jetstream (table `auth_sesi`)
-  - Session activity and expiry use the database `timestamp`; `dibuat` is for display in the APP timezone.
-  - Session expiry is 2 hours. `regenerateDestroy = false` is retained for the production trial.
-- 📊 Data statistics (AJAX `vendor/statistik/*`, cached):
-  - User list (`statistik_user_list`)
-  - Login activity (`statistik_user_login`, source: Shield `auth_logins`)
-  - Email log (`statistik_log_email`)
-- ⚙️ Settings panel:
-  - General (system, site, logo, SMTP, Recaptcha)
-  - Cache (duration, datatables cache, file deletion)
-  - Optimization (database analysis and cleanup)
-- 📄 Preconfigured pages:
-  - Auth: login, magic link form, magic link message
-  - User: profile, user list, login history
-  - Setting: general, cache, optimization
+## ✨ Fitur
 
-### 🧩 Backend Helpers & Libraries
+### 🖥️ Halaman Frontend
 
-- 🧪 HTML minification (auto-enabled in production)
-- 📧 Email library with HTML template support and delivery logging
-- 🗂️ Cache helper for duration control and file management
-- 🛡️ Shield authentication with login error tracking
-- ⚙️ CI4 Settings module for dynamic configuration
+- 📸 Upload foto profil dengan kompresi client-side menggunakan Pica (tabel `user_profil`)
+- 🔐 Pelacakan sesi perangkat aktif, terinspirasi dari Laravel Jetstream (tabel `auth_sesi`)
+  - Aktivitas dan kedaluwarsa sesi menggunakan `timestamp` database; `dibuat` digunakan untuk tampilan dalam timezone APP.
+  - Sesi kedaluwarsa setelah 2 jam. `regenerateDestroy = false` dipertahankan untuk uji coba di production.
+- 📊 Statistik data (AJAX `vendor/statistik/*`, menggunakan cache):
+  - Daftar user (`statistik_user_list`)
+  - Aktivitas login (`statistik_user_login`, sumber: Shield `auth_logins`)
+  - Log email (`statistik_log_email`)
+- ⚙️ Panel pengaturan:
+  - Umum (sistem, situs, logo, SMTP, Recaptcha)
+  - Cache (durasi, cache datatables, penghapusan file)
+  - Optimasi (analisis dan pembersihan database)
+- 📄 Halaman yang sudah dikonfigurasi:
+  - Auth: login, form magic link, pesan magic link
+  - User: profil, daftar user, riwayat login
+  - Pengaturan: umum, cache, optimasi
 
-### 🛠️ System Stack
+### 🧩 Helper dan Library Backend
+
+- 🧪 Minifikasi HTML (aktif otomatis di production)
+- 📧 Library email dengan dukungan template HTML dan pencatatan pengiriman
+- 🗂️ Helper cache untuk mengatur durasi dan mengelola file
+- 🛡️ Autentikasi Shield dengan pelacakan kesalahan login
+- ⚙️ Modul CI4 Settings untuk konfigurasi dinamis
+
+### 🛠️ Stack Sistem
 
 - ✅ CodeIgniter Framework `^4.7`
 - ✅ CodeIgniter Shield `^1.4`
 - ✅ CodeIgniter Settings `^2.2`
-- 🎨 AdminLTE 3.2 dashboard template
+- 🎨 Template dashboard AdminLTE 3.2
 - 🐘 PHP `^8.2`
 
-## 🚀 Getting Started Installation
+## 🚀 Panduan Instalasi Awal
 
-This package requires the following core dependencies (see `composer.json`):
+Paket ini memerlukan dependency utama yang tercantum pada stack sistem di atas (lihat `composer.json`). Ikuti langkah berikut untuk instalasi:
 
-1. create a CodeIgniter APP
+1. Buat APP CodeIgniter
 ```bash
 composer create-project codeigniter4/appstarter project-root
 ```
 
-2. install CORE and its Composer dependencies
+2. Pasang CORE beserta dependency Composer-nya
 ```bash
 cd project-root
+```
+```bash
 composer require cirebonweb/core
 ```
 
-3. initialize Shield
+3. Inisialisasi Shield
 ```bash
 php spark shield:setup
 ```
 
-4. publish CORE resources
-* please read [publish options](COMMAND.md) before you execute this command
+4. Publish sumber daya CORE
+* Baca [opsi publish](COMMAND.md) sebelum menjalankan perintah ini. Gunakan `--force` hanya untuk APP baru yang belum dikustomisasi atau jika memang ingin menimpa perubahan APP.
 ```bash
-php spark cirebonweb:publish --all
+php spark cirebonweb:publish --all --force
 ```
-* Untuk APP baru yang belum dikustomisasi, gunakan
-  `php spark cirebonweb:publish --all --force` agar CORE mengganti `BaseController`
-  bawaan CI4 dan route bootstrap.
 
-5. run database migrations
-* ensure the APP environment already has valid database settings before migration
+* CORE tidak menyediakan template `AuthGroups.php`. Kelola daftar group dan
+  default registrasi melalui `app/Config/AuthGroups.php` standar Shield sesuai
+  kebutuhan APP. Pastikan group yang digunakan policy, fitur User List, dan
+  seeder sudah terdaftar; publish CORE tidak membuat daftar group tersebut.
+* Tinjau `app/Config/CrbAkses.php` dan `app/Config/CrbMenu.php`. Nilai kebijakan
+  `[]` berarti publik, `'session'` berarti semua user yang login, dan daftar
+  group mengizinkan anggota minimal satu group tersebut. `superadmin` tidak
+  memperoleh bypass otomatis. Lindungi juga seluruh endpoint APP nonpublik,
+  termasuk AJAX/API, dengan filter yang sesuai.
+
+5. Jalankan migrasi database
+* Pastikan lingkungan APP sudah memiliki pengaturan database yang valid sebelum migrasi
 ```bash
 php spark migrate --all
 ```
-* the package ships `HapusTabelUserLogin` only to clean up a leftover `user_login`
-  table from older versions — it is harmless on a fresh install
+* Migrasi `HapusTabelUserLogin` disertakan hanya untuk membersihkan sisa tabel `user_login`
+  dari versi lama — migrasi ini aman pada instalasi baru
 
-6. run seeders if needed
-* seeders are examples provided by CORE and are not published by the publish
-  command. Run them explicitly by their fully qualified class name if needed:
+6. Jalankan seeder jika diperlukan
+* Seeder merupakan contoh yang disediakan CORE dan tidak dipublish oleh perintah
+  publish. Jika diperlukan, jalankan secara eksplisit menggunakan nama kelas lengkapnya:
 ```bash
 php spark db:seed 'Cirebonweb\Database\Seeds\SettingsSeeder'
+```
+```bash
 php spark db:seed 'Cirebonweb\Database\Seeds\UserSeeder'
 ```
-* `UserSeeder` creates sample accounts. Review the seeder and change or remove
-  sample credentials before using it in production.
+* `UserSeeder` membuat akun contoh. Tinjau seeder dan ubah atau hapus
+  kredensial contoh sebelum menggunakannya di production.
 
-7. run the project
+7. Jalankan proyek
 ```bash
 php spark serve
 ```
 
-> **Catatan login history:** riwayat login dibaca langsung dari tabel bawaan Shield
+> **Catatan riwayat login:** riwayat login dibaca langsung dari tabel bawaan Shield
 > `auth_logins`. Kolom perangkat / OS / browser diturunkan saat pembacaan dengan
 > mem-parse `auth_logins.user_agent` (helper `crb_device`). Tabel `user_login`
 > milik core sudah dibuang via migrasi `HapusTabelUserLogin` — tidak ada lagi
 > pelacakan lokasi (negara / wilayah / distrik / zona waktu / ISP).
 
-## 📄 License
-This project is licensed under the MIT License.
+## 📄 Lisensi
+Proyek ini menggunakan lisensi MIT.
 
-## 🗂️ Documentation map
+## 🗂️ Peta Dokumentasi
 
-| Document | Audience | Contents |
+| Dokumen | Pembaca | Isi |
 |---|---|---|
-| `README.md` (this file) | package consumer | Features, installation, usage |
-| `ABOUT.md` | anyone | Project story and design philosophy |
-| `COMMAND.md` | package consumer | Publish options per group + resulting file tree |
-| `ARSITEKTUR.md` | core maintainer | Design rules and publish policy — **main reference** |
-| `src/Dokumen/Konsep.md` | core maintainer | CORE module index and concept reference |
-| `src/Dokumen/modul-hak-akses.md` | core maintainer | Access-control module decisions and behavior |
+| `README.md` (file ini) | pengguna paket | Fitur, instalasi, penggunaan |
+| `ABOUT.md` | siapa saja | Latar belakang proyek dan filosofi desain |
+| `COMMAND.md` | pengguna paket | Opsi publish per grup + struktur file hasil publish |
+| `ARSITEKTUR.md` | maintainer core | Ringkasan arsitektur berdasarkan konsep internal |
+| `src/Dokumen/Konsep.md` | maintainer core | **Acuan konsep utama** dan indeks modul CORE |
+| `src/Dokumen/modul-hak-akses.md` | maintainer core | Keputusan dan perilaku modul hak akses |
+| `src/Dokumen/modul-profil.md` | maintainer core | Hook profil dan override controller CORE oleh APP |
+| `src/Dokumen/daftar-kerja.md` | maintainer core | Status implementasi dan bukti pengujian |
 
-## 🤝 Contributing
-Documentation within the source code (PHPDoc-style `/** ... */`) is written in Bahasa Indonesia to support local maintainers and interns. If you're interested in contributing—whether by improving documentation, translating, or extending features—feel free to join and collaborate.
+Dokumentasi root mengikuti konsep pada `src/Dokumen`. Untuk menyesuaikan profil,
+gunakan subclass controller dan hook, lalu ganti namespace grup route; membuat
+controller APP dengan nama yang sama saja tidak mengganti controller CORE.
 
-## 📘 About
-This package started as a personal tool to simplify CI4 project setup. To learn more about its origin, design choices, and purpose, see [ABOUT](ABOUT.md).
+## 🤝 Kontribusi
+Dokumentasi di dalam source code (gaya PHPDoc `/** ... */`) dan dokumen repository (`*.md`) ditulis dalam bahasa Indonesia untuk mendukung maintainer lokal dan peserta magang; istilah teknis tetap dipertahankan. Jika Anda tertarik berkontribusi—baik dengan memperbaiki dokumentasi, menerjemahkan, maupun mengembangkan fitur—silakan bergabung dan berkolaborasi.
+
+## 📘 Tentang
+Paket ini bermula sebagai alat pribadi untuk menyederhanakan setup proyek CI4. Untuk mengetahui asal-usul, pilihan desain, dan tujuannya, lihat [Tentang Paket](ABOUT.md).

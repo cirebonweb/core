@@ -1,23 +1,27 @@
-## 🧭 About This Package
+## 🧭 Tentang Paket Ini
 
-This package was originally created for personal use to simplify repetitive setup tasks in CodeIgniter 4 projects. Instead of manually configuring each new project, I wanted a way to install everything with Composer and publish all the necessary resources at once. That's how cirebonweb/core was born.
+Paket ini awalnya dibuat untuk penggunaan pribadi agar proses setup berulang pada proyek CodeIgniter 4 menjadi lebih sederhana. Alih-alih mengonfigurasi setiap proyek baru secara manual, saya ingin memasang semuanya melalui Composer dan mem-publish seluruh sumber daya yang diperlukan sekaligus. Dari kebutuhan itulah cirebonweb/core lahir.
 
-Over time, I realized that this structure could also be useful for others—especially those managing multiple CodeIgniter 4 projects with shared features like login pages, dashboards, admin panels and more. So, I decided to share it publicly, as a small thank you to the CodeIgniter 4 community that has helped me grow as a developer.
+Seiring waktu, saya menyadari bahwa struktur ini juga dapat bermanfaat bagi orang lain—terutama yang mengelola beberapa proyek CodeIgniter 4 dengan fitur bersama seperti halaman login, dashboard, panel admin, dan lainnya. Karena itu, saya memutuskan untuk membagikannya secara publik sebagai ucapan terima kasih kecil kepada komunitas CodeIgniter 4 yang telah membantu saya berkembang sebagai developer.
 
-## 🧩 Design Philosophy
+## 🧩 Filosofi Desain
 
-- This is not a global framework. It’s a personal vendor structure tailored for maintainability across multiple projects.
-- Some views are not published to the root project by default. These are core features (like login dashboards) meant to be maintained centrally and published selectively.
-- The term “dashboard” here refers to ready-to-use pages with built-in features like login tracking, statistics, data tables, and reset actions—not just a layout shell.
-- Privacy by default: the core does not track user location. Login history reads CodeIgniter Shield’s built-in `auth_logins` table and derives device/OS/browser from the user agent string—no GeoIP database, no third-party lookup service.
+- Ini bukan framework untuk semua kebutuhan. Ini adalah struktur vendor pribadi yang dirancang agar mudah dirawat di beberapa proyek.
+- CORE menyediakan capability, sedangkan APP menentukan policy dan security proyek. Konsep utama dirangkum dalam [`src/Dokumen/Konsep.md`](src/Dokumen/Konsep.md).
+- View runtime di `src/Views/` dimuat langsung dari paket. Hanya view bootstrap di `src/Publish/Views/` yang disalin ke APP, termasuk layout dan halaman profil yang dapat disesuaikan.
+- APP mengembangkan perilaku profil melalui subclass controller dan hook, bukan menyalin seluruh controller CORE. Namespace grup route perlu diarahkan ke controller APP secara eksplisit.
+- Istilah “dashboard” di sini merujuk pada halaman siap pakai dengan fitur bawaan seperti pelacakan login, statistik, tabel data, dan aksi reset—bukan sekadar kerangka layout.
+- Privasi secara bawaan: core tidak melacak lokasi pengguna. Riwayat login membaca tabel bawaan CodeIgniter Shield `auth_logins` dan menentukan perangkat/OS/browser dari string user agent—tanpa database GeoIP maupun layanan pencarian pihak ketiga.
 
-## ⚠️ Notes for Users
+## ⚠️ Catatan untuk Pengguna
 
-- The structure may look unconventional, but it follows CI4 standards and works reliably.
-- `public/plugin/` and `public/vendor/` are intentionally excluded from the publish command because they are maintained assets owned by this package. Copy them once from `vendor/cirebonweb/core/src/Publish/Public/` after publishing, or pages will load without styling.
-- If you find the layout unfamiliar, remember: this started as a personal tool, not a global solution.
-- Documentation may look polished, but I’m still learning—transitioning from CMS WordPress to MVC frameworks has been a journey, and this package reflects that growth.
+- Struktur ini berfokus pada penggunaan kembali fitur bersama di beberapa proyek. Status implementasi dan bukti pengujian dicatat dalam [`src/Dokumen/daftar-kerja.md`](src/Dokumen/daftar-kerja.md); fitur yang tersedia tidak otomatis berarti seluruh skenario production telah teruji.
+- Seluruh aset `public/plugin/`, `public/vendor/`, dan aset publik lainnya ikut disalin melalui `--public` atau `--all`. Copy/merge manual adalah pilihan untuk pembaruan selektif atau menjaga kode custom APP. Gunakan `--force` hanya jika salinan tujuan memang boleh diganti, dan tinjau cakupannya dengan `--dry-run` terlebih dahulu.
+- CORE tidak menyediakan template `AuthGroups.php`; konfigurasi group standar Shield tersebut sepenuhnya dikelola APP.
+- Kebijakan akses modul dikelola APP melalui `CrbAkses::$modules`; menu dan filter route membaca key kebijakan yang sama. CORE tidak menyediakan mapping role→menu di database atau bypass global `superadmin`.
+- Jika layout ini terasa asing, ingatlah: paket ini bermula sebagai alat pribadi, bukan solusi untuk semua kebutuhan.
+- Dokumentasinya mungkin terlihat rapi, tetapi saya masih belajar—peralihan dari CMS WordPress ke framework MVC merupakan sebuah perjalanan, dan paket ini mencerminkan perkembangan tersebut.
 
-## 🙏 Final Thoughts
+## 🙏 Penutup
 
-This project is a reflection of real-world pain points and the desire to build maintainable, scalable systems. If it helps you, I’m grateful. If you want to contribute or adapt it, even better.
+Proyek ini lahir dari kendala nyata dan keinginan membangun sistem yang mudah dirawat serta scalable. Saya bersyukur jika proyek ini membantu Anda. Jika Anda ingin berkontribusi atau menyesuaikannya, tentu lebih baik lagi.
