@@ -101,7 +101,8 @@ class Cache extends Controller
                         $durasiTtl = sprintf('%02d Menit', $minutes);
                     }
 
-                    $btn = '<button class="btn btn-sm btn-danger btn-delete" data-filename="' . basename($file) . '">hapus</button>';
+                    $disabled = crb_access_action('vendor.setting-cache', 'kelola') ? '' : ' disabled';
+                    $btn = '<button class="btn btn-sm btn-danger btn-delete" data-filename="' . esc(basename($file), 'attr') . '"' . $disabled . '>hapus</button>';
 
                     $result['data'][] = [
                         $no++,

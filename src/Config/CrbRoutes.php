@@ -241,4 +241,63 @@ class CrbRoutes
             }
         });
     }
+
+    /** Opt-in route set. Keep legacy routes() and daftarRute() unchanged. */
+    public function routesV2(RouteCollection $routes, array $options = []): void
+    {
+        // Match explicit handler names, never infer the grant from the HTTP verb.
+        if (crb_access_version() !== 2) {
+            throw new \LogicException('Registrasi route v2 memerlukan accessVersion 2.');
+        }
+        $policies = [
+            'dropdown' => ['getList/$1' => 'dropdown,lihat,api'],
+            'profil' => [
+                'index' => 'profil,lihat,session', 'updateFoto' => 'profil,kelola,api',
+                'updateAkun' => 'profil,kelola,api', 'updateInfo' => 'profil,kelola,api',
+                'getPerangkat' => 'profil,lihat,api', 'logoutPerangkat' => 'profil,kelola,api',
+            ],
+            'statistik' => [
+                'userList' => 'vendor.user-list,lihat,api', 'userLogin' => 'vendor.user-login,lihat,api',
+                'logEmail' => 'vendor.log-email,lihat,api',
+            ],
+            'userList' => ['index' => 'vendor.user-list,lihat,session', 'tabel' => 'vendor.user-list,lihat,api',
+                'getId' => 'vendor.user-list,kelola,api', 'simpan' => null, 'update' => null,
+                'updateGrup' => null, 'updateStatus' => null],
+            'userLogin' => ['index' => 'vendor.user-login,lihat,session', 'tabel' => 'vendor.user-login,lihat,api',
+                'hapus' => 'vendor.user-login,kelola,api', 'reset' => 'vendor.user-login,kelola,api',
+                'refresh' => 'vendor.user-login,kelola,api'],
+            'settingUmum' => ['index' => 'vendor.setting-umum,lihat,session',
+                'simpanSistem' => 'vendor.setting-umum,kelola,api', 'simpanSitus' => 'vendor.setting-umum,kelola,api',
+                'simpanSmtp' => 'vendor.setting-umum,kelola,api', 'tesSmtp' => 'vendor.setting-umum,kelola,api',
+                'simpanLogoWarna' => 'vendor.setting-umum,kelola,api', 'simpanLogoPutih' => 'vendor.setting-umum,kelola,api',
+                'simpanLogoIkon' => 'vendor.setting-umum,kelola,api', 'simpanLogoIkon32' => 'vendor.setting-umum,kelola,api',
+                'simpanLogoIkon180' => 'vendor.setting-umum,kelola,api', 'simpanLogoIkon192' => 'vendor.setting-umum,kelola,api'],
+            'settingCache' => ['index' => 'vendor.setting-cache,lihat,session', 'tabel' => 'vendor.setting-cache,lihat,api',
+                'simpan' => 'vendor.setting-cache,kelola,api', 'hapus' => 'vendor.setting-cache,kelola,api',
+                'hapusExpired' => 'vendor.setting-cache,kelola,api'],
+            'settingOptimasi' => ['index' => 'vendor.setting-optimasi,kelola,session',
+                'getInfo' => 'vendor.setting-optimasi,kelola,api', 'hapusLog' => 'vendor.setting-optimasi,kelola,api',
+                'hapusDebug' => 'vendor.setting-optimasi,kelola,api', 'dbOptimasi' => 'vendor.setting-optimasi,kelola,api',
+                'dbTabel' => 'vendor.setting-optimasi,kelola,api', 'dbAnalisis' => 'vendor.setting-optimasi,kelola,api',
+                'dbRefresh' => 'vendor.setting-optimasi,kelola,api'],
+            'log' => ['index' => 'vendor.log-email,kelola,session', 'tabel' => 'vendor.log-email,kelola,api',
+                'hapus' => 'vendor.log-email,kelola,api', 'reset' => 'vendor.log-email,kelola,api',
+                'refresh' => 'vendor.log-email,kelola,api'],
+        ];
+        if (! isset($policies[$this->group]) || array_key_exists('filter', $options)) {
+            throw new \InvalidArgumentException('Gunakan grup akses v2 yang dikenal tanpa override filter grup.');
+        }
+
+        $policy = $policies[$this->group];
+        $options += ['namespace' => $this->namespace];
+        foreach ($this->routes as [$verb, $path, $handler]) {
+            [, $method] = explode('::', $handler, 2);
+            if (! array_key_exists($method, $policy)) {
+                throw new \LogicException('Endpoint CORE belum diklasifikasikan untuk v2.');
+            }
+            if ($policy[$method] !== null) {
+                $routes->{$verb}($path, $handler, ['filter' => 'crbAkses:' . $policy[$method]] + $options);
+            }
+        }
+    }
 }

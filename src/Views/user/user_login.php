@@ -152,6 +152,7 @@
 </script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+        const canModifyLogins = <?= json_encode(crb_access_action('vendor.user-login', 'kelola')) ?>;
         <?= file_get_contents(__DIR__ . '/user_login.js') ?>
     });
 </script>

@@ -82,7 +82,7 @@ final class CrbAksesResolver
         }
 
         $global = array_key_exists('global', $config) ? $config['global'] : [];
-        $global = $this->grantMap($global, $references);
+        $global = $this->grantMap($global, $references, false);
         $except = array_key_exists('globalExcept', $config) ? $config['globalExcept'] : [];
         $excluded = $this->excluded($module, $except);
 
@@ -127,7 +127,7 @@ final class CrbAksesResolver
         return $this->grantMap($policy, $references);
     }
 
-    private function grantMap(mixed $grants, array &$references): array
+    private function grantMap(mixed $grants, array &$references, bool $allowSession = true): array
     {
         if (! is_array($grants)) {
             throw new CrbAksesConfigurationException('Peta grant harus berupa array.');
@@ -137,7 +137,7 @@ final class CrbAksesResolver
             if ($level !== 'lihat' && $level !== 'kelola') {
                 throw new CrbAksesConfigurationException('Tingkat grant tidak dikenal.');
             }
-            if ($level === 'kelola' && $grant === 'session') {
+            if ($allowSession && $level === 'kelola' && $grant === 'session') {
                 continue;
             }
             if (! is_array($grant) || ! array_is_list($grant)) {

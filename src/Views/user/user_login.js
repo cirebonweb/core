@@ -93,8 +93,8 @@ $(function () {
             search: { return: true },
             dom: "Blfrtip",
             buttons: [
-                { text: "Hapus", action: () => hapus() },
-                { text: "Reset", action: () => reset() },
+                { text: "Hapus", enabled: canModifyLogins, action: () => { if (canModifyLogins) hapus(); } },
+                { text: "Reset", enabled: canModifyLogins, action: () => { if (canModifyLogins) reset(); } },
                 {
                     text: "Reload",
                     action: function (e, dt, node, config) {

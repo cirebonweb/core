@@ -103,5 +103,11 @@
 <script src="<?= base_url('vendor/js/helper_statistik.min.js') ?>" defer></script>
 <script src="<?= base_url('vendor/js/helper_form.min.js') ?>" defer></script>
 <script src="<?= base_url('vendor/js/helper_format.min.js') ?>" defer></script>
-<script src="<?= base_url('vendor/js/page_log_email.min.js') ?>" defer></script>
+<?php if (crb_access_action('vendor.log-email', 'kelola')): ?>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        <?= file_get_contents(__DIR__ . '/log_email.js') ?>
+    });
+</script>
+<?php endif ?>
 <?= $this->endSection() ?>

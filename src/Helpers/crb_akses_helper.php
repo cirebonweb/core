@@ -23,9 +23,7 @@ if (! function_exists('aksesModul')) {
             return false;
         }
 
-        $config = config('CrbAkses');
-        if (func_num_args() === 1 && $config !== null && property_exists($config, 'accessVersion')
-            && (get_object_vars($config)['accessVersion'] ?? null) !== 1) {
+        if (func_num_args() === 1 && crb_access_version() !== 1) {
             log_message('error', 'CrbAkses: call site legacy tidak dapat memakai policy nonlegacy.');
 
             return false;
@@ -35,13 +33,54 @@ if (! function_exists('aksesModul')) {
     }
 }
 
+if (! function_exists('crb_access_version')) {
+    function crb_access_version(): mixed
+    {
+        $config = config('CrbAkses');
+
+        return $config !== null && property_exists($config, 'accessVersion')
+            ? (get_object_vars($config)['accessVersion'] ?? null)
+            : 1;
+    }
+}
+
+if (! function_exists('crb_access_actor')) {
+    /** Authenticated and usable Shield session; does not switch the shared authenticator. */
+    function crb_access_actor(): ?User
+    {
+        $session = auth()->getAuthenticator();
+        if (! $session instanceof Session || ! $session->loggedIn()) {
+            return null;
+        }
+
+        $user = $session->getUser();
+
+        return $user instanceof User && $user->active === true && ! $user->isBanned() && $user->isActivated()
+            ? $user
+            : null;
+    }
+}
+
+if (! function_exists('crb_access_action')) {
+    /** UI and explicit controller checks; backend route guards remain mandatory. */
+    function crb_access_action(string $module, string $level, ?string $permission = null): bool
+    {
+        if (crb_access_version() === 1) {
+            return aksesModul($module);
+        }
+
+        return aksesModul($module, $level)
+            && ($permission === null || (crb_access_actor()?->can($permission) ?? false));
+    }
+}
+
 if (! function_exists('tingkatAkses')) {
     /** Periksa tingkat umum; tidak mencakup permission khusus atau aturan domain. */
     function tingkatAkses(string $module): int
     {
         $config = config('CrbAkses');
         $data = $config === null ? [] : get_object_vars($config);
-        $version = $config !== null && property_exists($config, 'accessVersion') ? ($data['accessVersion'] ?? null) : 1;
+        $version = crb_access_version();
         $resolver = new CrbAksesResolver();
 
         if ($version === 1) {
@@ -69,20 +108,9 @@ if (! function_exists('tingkatAkses')) {
                 $module,
                 static fn () => setting('AuthGroups.groups'),
                 static function (): ?Closure {
-                    // Do not switch the authenticator on Shield's shared Auth service.
-                    $session = auth()->getAuthenticator();
-                    if (! $session instanceof Session || ! $session->loggedIn()) {
-                        return null;
-                    }
+                    $user = crb_access_actor();
 
-                    $user = $session->getUser();
-                    // CORE also treats an explicitly inactive account as disabled
-                    // when Shield's registration activation action is off.
-                    if (! $user instanceof User || $user->active !== true || $user->isBanned() || ! $user->isActivated()) {
-                        return null;
-                    }
-
-                    return $user->inGroup(...);
+                    return $user === null ? null : $user->inGroup(...);
                 }
             );
         } catch (CrbAksesConfigurationException $error) {

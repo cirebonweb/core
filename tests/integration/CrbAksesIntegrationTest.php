@@ -121,7 +121,7 @@ final class CrbAksesIntegrationTest extends CIUnitTestCase
         self::assertSame(0, tingkatAkses('other'));
         self::assertFalse(aksesModul('restricted', 'write'));
         self::assertFalse(aksesModul('public'));
-        self::assertFalse(aksesMenu('public'));
+        self::assertTrue(aksesMenu('public'));
 
         $this->policy(['restricted' => ['reader']], ['accessVersion' => 2]);
         self::assertSame(2, tingkatAkses('restricted'));
@@ -162,7 +162,7 @@ final class CrbAksesIntegrationTest extends CIUnitTestCase
         $user->addGroup('reader');
         $this->sessionFor($user, $pending);
         $this->policy(['public' => 'public', 'session' => 'session', 'restricted' => ['reader']], [
-            'accessVersion' => 2, 'global' => ['kelola' => 'session'],
+            'accessVersion' => 2, 'global' => ['kelola' => ['reader']],
         ]);
         self::assertSame(1, tingkatAkses('public'));
         self::assertSame(0, tingkatAkses('session'));

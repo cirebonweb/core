@@ -17,7 +17,7 @@ $(function () {
         dom: "Blfrtip",
         buttons: [
             { extend: "excelHtml5", exportOptions: { columns: ":not(.no-export)" } },
-            { text: "Clear", attr: { id: "btn-delete-expired" } },
+            { text: "Clear", enabled: canModifyCache, attr: { id: "btn-delete-expired" } },
         ],
         columnDefs: [
             { targets: "_all", className: "dt-head-center" },
@@ -121,6 +121,7 @@ $(function () {
 });
 
 $(document).on("click", ".btn-delete", function (e) {
+    if (!canModifyCache) return;
     e.preventDefault();
     let filename = $(this).data("filename");
     Swal.fire({
@@ -149,6 +150,7 @@ $(document).on("click", ".btn-delete", function (e) {
 });
 
 $(document).on("click", "#btn-delete-expired", function (e) {
+    if (!canModifyCache) return;
     e.preventDefault(),
         Swal.fire({
             title: "Konfirmasi",

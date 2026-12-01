@@ -74,7 +74,8 @@ final class CrbAksesResolverTest extends TestCase
     public static function invalidPolicies(): iterable
     {
         $base = ['modules' => ['demo' => 'public']];
-        yield 'unknown key' => [$base + ['global' => ['kelola' => 'session']], 'missing'];
+        yield 'unknown key' => [$base + ['global' => ['kelola' => ['reader']]], 'missing'];
+        yield 'global cannot grant session manage' => [$base + ['global' => ['kelola' => 'session']]];
         yield 'bad module id' => [['modules' => ['bad..id' => 'public']], 'bad..id'];
         yield 'malformed modules' => [['modules' => 'public']];
         yield 'malformed sibling' => [['modules' => ['demo' => 'public', 'sibling' => null]]];

@@ -263,6 +263,13 @@ class UserList extends BaseController
         $idUser = base64_encode($encrypter->encrypt($row->id));
         $aksi = '<div class="btn-group" role="group"><a class="btn btn-sm btn-dark" type="button" onclick="simpan(' . $row->id . ')">edit</a>';
         $aksi .= '<a href="' . base_url('profil/?id=') . urlencode($idUser) . '" class="btn btn-sm btn-success" role="button">profil</a></div>';
+        if (crb_access_version() !== 1) {
+            $statusDropdown = str_replace(' onchange="updateStatus(this, ' . $row->id . ')"', ' disabled', $statusDropdown);
+            $aksi = '<button type="button" class="btn btn-sm btn-dark" disabled>edit</button>';
+            if ((int) auth()->id() === (int) $row->id || aksesModul('profil.lintas', 'lihat')) {
+                $aksi .= '<a href="' . base_url('profil/?id=') . urlencode($idUser) . '" class="btn btn-sm btn-success">profil</a>';
+            }
+        }
 
         $groupKeys   = array_values(array_filter(array_map('trim', explode(',', (string) ($row->group ?? '')))));
         $groupsConfig = config('AuthGroups')->groups ?? [];
@@ -287,6 +294,9 @@ class UserList extends BaseController
 
     public function simpan()
     {
+        if (crb_access_version() !== 1) {
+            return $this->json(false, 'Forbidden', null, 403);
+        }
         if (($res = $this->ajax()) !== null) return $res;
 
         $users = auth()->getProvider();
@@ -375,6 +385,9 @@ class UserList extends BaseController
 
     public function update()
     {
+        if (crb_access_version() !== 1) {
+            return $this->json(false, 'Forbidden', null, 403);
+        }
         if (($res = $this->ajax()) !== null) return $res;
 
         $id = $this->request->getPost('id');
@@ -451,6 +464,9 @@ class UserList extends BaseController
 
     public function updateGrup()
     {
+        if (crb_access_version() !== 1) {
+            return $this->json(false, 'Forbidden', null, 403);
+        }
         if (($res = $this->ajax()) !== null) return $res;
 
         $id     = $this->request->getPost('id') ?? $this->request->getPost('iduser');
@@ -483,6 +499,9 @@ class UserList extends BaseController
 
     public function updateStatus()
     {
+        if (crb_access_version() !== 1) {
+            return $this->json(false, 'Forbidden', null, 403);
+        }
         if ($this->request->isAJAX()) {
             try {
                 $iduser = $this->request->getPost('iduser');

@@ -53,7 +53,7 @@ class Profil extends BaseController
             $userId = auth()->id();
         }
 
-        if ($userId && ! $this->canManageProfile((int) $userId)) {
+        if ($userId && ! $this->canManageProfile((int) $userId, 'lihat')) {
             return $this->response->setStatusCode(403)->setBody('Forbidden');
         }
 
@@ -78,7 +78,8 @@ class Profil extends BaseController
             'userId'    => $userId,
             'user'      => $user,
             'foto'      => $foto,
-            'tabPane'   => $tabPane
+            'tabPane'   => $tabPane,
+            'canEditProfile' => $this->canManageProfile((int) $userId),
         ];
 
         // Hook APP: tambahkan data lain untuk halaman profil.
@@ -110,7 +111,7 @@ class Profil extends BaseController
         return 'profil';
     }
 
-    private function canManageProfile(int $userId): bool
+    private function canManageProfile(int $userId, string $level = 'kelola'): bool
     {
         $authenticatedUserId = auth()->id();
 
@@ -118,8 +119,12 @@ class Profil extends BaseController
             return false;
         }
 
-        return (int) $authenticatedUserId === $userId
-            || aksesModul('vendor.user-list');
+        if (crb_access_version() === 1) {
+            return (int) $authenticatedUserId === $userId || aksesModul('vendor.user-list');
+        }
+
+        return crb_access_actor() !== null && aksesModul('profil', $level)
+            && ((int) $authenticatedUserId === $userId || aksesModul('profil.lintas', $level));
     }
 
     private function profileBelongsToUser(int $userId, int $profileId): bool
@@ -315,7 +320,8 @@ class Profil extends BaseController
             ]);
         }
 
-        if (! $this->canManageProfile($idUser)) {
+        // Cross-account credential changes need the target/actor hardening of HA-03.
+        if (! $this->canManageProfile($idUser) || (crb_access_version() !== 1 && (int) auth()->id() !== $idUser)) {
             return $this->response->setStatusCode(403)->setJSON([
                 'success'  => false,
                 'messages' => 'Anda tidak memiliki akses untuk mengubah profil ini.',

@@ -239,7 +239,7 @@ $(function () {
             search: { return: true },
             dom: "Blfrtip",
             buttons: [
-                { text: "Add", action: () => simpan() },
+                { text: "Add", enabled: canModifyUsers, action: () => { if (canModifyUsers) simpan(); } },
                 { extend: "excelHtml5", exportOptions: { columns: ":not(.no-export)" } },
                 {
                     text: "Reload",

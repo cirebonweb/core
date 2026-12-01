@@ -13,6 +13,10 @@ trait DropdownTrait
             return $this->json(false, 'Dropdown tidak ditentukan.', null, 400);
         }
 
+        if (crb_access_version() !== 1 && (! aksesModul('dropdown.' . $resource, 'lihat') || crb_access_actor() === null)) {
+            return $this->json(false, 'Forbidden', null, 403);
+        }
+
         try {
             return $this->response->setJSON(service('dropdown')->opsi($resource));
         } catch (InvalidArgumentException $e) {

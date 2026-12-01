@@ -1,5 +1,7 @@
 <?= $this->extend('layout/template') ?>
 <?php $isPemilikProfil = auth()->id() !== null && (int) auth()->id() === (int) $userId; ?>
+<?php $editDisabled = ($canEditProfile ?? true) ? '' : 'disabled'; ?>
+<?php $accountDisabled = crb_access_version() !== 1 && ! $isPemilikProfil ? 'disabled' : $editDisabled; ?>
 
 <?= $this->section('css') ?>
 <?= $this->endSection() ?>
@@ -37,7 +39,7 @@
                                 <input type="file" class="form-control-file mt-2" id="foto_profil" name="foto_profil" accept=".jpg,.jpeg,.png">
                                 <div id="info_foto_profil" class="info-kecil mt-2"><small>maksimal ukuran foto 2 MB.</small></div>
 
-                                <div class="mt-2"><button type="submit" class="btn btn-sm btn-secondary btn-block">Update foto profil</button></div>
+                                <div class="mt-2"><button type="submit" class="btn btn-sm btn-secondary btn-block" <?= $editDisabled ?>>Update foto profil</button></div>
                             </div>
                         </form>
                     </div>
@@ -69,7 +71,7 @@
                                     <div id="sesi-pagination-container" class="mt-4 d-flex justify-content-center"></div>
                                     <div class="text-right mt-4">
                                         <form id="sesi-form">
-                                            <button type="submit" id="btn-hapus-sesi" class="btn btn-dark">
+                                            <button type="submit" id="btn-hapus-sesi" class="btn btn-dark" <?= $editDisabled ?>>
                                                 <span class="spinner-border spinner-border-sm mr-1" role="status" aria-hidden="true" style="display: none;"></span>
                                                 <span class="btn-text">Keluar dari perangkat lain</span>
                                             </button>
@@ -131,7 +133,7 @@
                                         </div>
 
                                         <div class="col-12">
-                                            <button type="submit" id="akunSubmit" class="btn btn-dark mr-1 float-right">Simpan</button>
+                                            <button type="submit" id="akunSubmit" class="btn btn-dark mr-1 float-right" <?= $accountDisabled ?>>Simpan</button>
                                         </div>
 
                                     </div>
@@ -186,7 +188,7 @@
                                         </div>
 
                                         <div class="col-12">
-                                            <button type="submit" id="infoSubmit" class="btn btn-dark mr-1 float-right">Simpan</button>
+                                            <button type="submit" id="infoSubmit" class="btn btn-dark mr-1 float-right" <?= $editDisabled ?>>Simpan</button>
                                         </div>
                                     </div>
                                 </form>

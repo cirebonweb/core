@@ -68,7 +68,7 @@
                             <!-- Tombol Submit -->
                             <div class="form-group row">
                                 <div class="col-sm-12 text-right">
-                                    <button type="submit" id="cacheSubmit" class="btn btn-dark">Simpan</button>
+                                    <button type="submit" id="cacheSubmit" class="btn btn-dark" <?= crb_access_action('vendor.setting-cache', 'kelola') ? '' : 'disabled' ?>>Simpan</button>
                                 </div>
                             </div>
                         </form>
@@ -107,6 +107,7 @@
 <?= $this->include('plugin/js_tabel_form') ?>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+        const canModifyCache = <?= json_encode(crb_access_action('vendor.setting-cache', 'kelola')) ?>;
         <?= file_get_contents(__DIR__ . '/cache.js') ?>
     });
 </script>

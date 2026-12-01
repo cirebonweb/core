@@ -184,7 +184,7 @@
                     </div>
 
                     <div class="modal-footer">
-                        <button type="submit" id="btnSubmit" class="btn btn-primary mr-1 float-right">Simpan</button>
+                        <button type="submit" id="btnSubmit" class="btn btn-primary mr-1 float-right" <?= crb_access_version() === 1 ? '' : 'disabled' ?>>Simpan</button>
                         <button type="button" id="btnClose" class="btn btn-danger float-right" data-dismiss="modal">Batal</button>
                     </div>
                 </div>
@@ -200,6 +200,7 @@
 <script src="<?= versi('plugin/select2/select2.min.js') ?>" defer></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+        const canModifyUsers = <?= json_encode(crb_access_version() === 1) ?>;
         <?= file_get_contents(__DIR__ . '/user_list.js') ?>
     });
 </script>

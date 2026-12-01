@@ -213,6 +213,10 @@ if (! function_exists('aksesMenu')) {
             return false;
         }
 
-        return aksesModul($menu);
+        if (crb_access_version() === 2 && $source === 'core' && in_array($menu, ['vendor.setting-optimasi', 'vendor.log-email'], true)) {
+            return crb_access_action($menu, 'kelola');
+        }
+
+        return aksesModul($menu, 'lihat');
     }
 }

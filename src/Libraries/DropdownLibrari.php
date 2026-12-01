@@ -20,7 +20,7 @@ class DropdownLibrari
             return array_values($model->{$config['callback']}());
         }
 
-        $rows = $this->query($model, $config)->findAll();
+        $rows = $this->query($model, $config)->get()->getResultArray();
 
         $result = [];
 
