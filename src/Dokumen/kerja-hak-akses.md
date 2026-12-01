@@ -1,6 +1,6 @@
 # Pekerjaan sementara — Revisi arsitektur hak akses CORE
 
-Status: HA-01 diterima teknis; kandidat HA-02 telah diuji di APP laboratorium dan menunggu evaluasi GPT Chat. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
+Status: HA-02 diterima teknis dengan koreksi wajib HA-03; HA-03 menunggu arahan pemilik. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
 
 ## 1. Baseline dan aturan kolaborasi
 
