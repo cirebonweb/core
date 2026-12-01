@@ -79,7 +79,33 @@ Cline mengisi bagian tahap yang sama setiap koreksi (tidak perlu file laporan ba
 
 ### HA-01 — Laporan Cline
 
-Belum ada implementasi/laporan.
+**2 Desember 2026 (lokal) — fondasi diimplementasikan dan diuji; menunggu evaluasi.**
+
+- Baseline rilis CORE `1.0.6`: `a1001132dd733336f8233d2e4a5f56bb8dae23dc`. Baseline kerja `main`: `ce0a091e787557bf3bbc5114d57804dacf79ceb6`, diperoleh dengan `git fetch origin main` dan `git merge --ff-only origin/main`. File lokal `audit-core-2026-11-30.md` tetap untracked, dengan hash isi yang sama sebelum dan sesudah pekerjaan. Tag/rilis tidak diubah.
+- Implementasi `905453234298373c5fdf7e5e295668ee7cb779ce`: `src/Libraries/CrbAksesResolver.php`, `src/Libraries/CrbAksesConfigurationException.php`, `src/Helpers/crb_akses_helper.php` dan [harness `tests/`](../../tests/README.md). Commit implementasi sudah terverifikasi di `origin/main`; laporan dikirim terpisah dan SHA/status push final disampaikan di chat.
+
+**Implementasi dan keputusan teknis**
+
+- Resolver mengembalikan `0/1/2`; grant aditif menggunakan tingkat tertinggi. Mendukung `public`, `session`, `deny`, list Kelola, map Lihat/Kelola, `kelola => 'session'`, grant global dan pengecualian exact/prefix bertitik. Pengecualian hanya menghapus grant global. `deny` dan modul yang tidak terdaftar tidak dapat dibuka oleh global. Modul v2 `[]` ditolak; global `[]` berarti tanpa grant. Validasi seluruh policy v2 mendahului evaluasi aktor: satu entri rusak menggagalkan evaluasi, termasuk permintaan ke modul lain. Diagnosis validasi v2 tidak menyertakan nilai mentah. Tidak ada cache keputusan CORE atau matcher permission baru.
+- Legacy tetap default bila `accessVersion` tidak ada (atau integer `1`); `[]` tetap publik, `session` dan list memakai panggilan Shield lama, dan exception konfigurasi legacy dipertahankan. Tingkat yang berasal dari legacy maksimal Lihat karena kontrak ini tidak mengklasifikasikan mutasi; boolean satu argumen tetap sama. `crb_group_label` dan helper menu tidak diubah.
+- **Perlu konfirmasi:** integer `accessVersion = 2` hanya untuk pengujian fondasi. `tingkatAkses($module)` dan `aksesModul($module, 'lihat'|'kelola')` menguji v2 secara eksplisit. Untuk mencegah grant Lihat membuka call site mutasi lama, `aksesModul($module)` menolak pada v2 walaupun deklarasi parameter default-nya `'lihat'`. Konsekuensinya, menu/filter legacy tidak menerima grant v2. Jangan mengaktifkan v2 di APP nyata; perilaku menu dan default filter final menunggu HA-02. Tidak ada perubahan filter, route, controller, template publish, policy APP, atau skema CORE.
+- Sesi v2 menggunakan authenticator Shield bertipe `Session` yang sedang dipakai, tanpa mengganti authenticator pada service bersama. Pending tidak lolos `loggedIn()`. Untuk akses terproteksi, akun harus aktif, tidak banned dan lolos `isActivated()`. Pemeriksaan flag `active` eksplisit penting karena Shield menganggap `isActivated()` benar ketika aksi aktivasi registrasi tidak disyaratkan, sedangkan CORE memakai flag tersebut sebagai status akun. Kontrol lama tidak diubah.
+- Audit sumber Shield 1.4.0 dan 1.5.0: registrasi group efektif melalui `setting('AuthGroups.groups')`; keanggotaan melalui `User::inGroup()` dengan key kanonis lowercase; permission khusus tetap `User::can()`. **Perlu keputusan APP sebelum aktivasi:** handler Settings dapat mendahului config file untuk groups, matrix dan permissions. Harness membuktikan override group efektif langsung memengaruhi validasi v2, bukan bahwa produksi bebas override. Inventarisasi override serta pembatasan write Settings perlu dilakukan pada APP nyata; HA-01 tidak memilih ulang sumber Shield atau mengubah setting APP.
+
+**Verifikasi (akhir)**
+
+| Jenis | Perintah / ekspektasi | Aktual |
+| --- | --- | --- |
+| Audit statis | Telusuri filter, route builder/template, helper/menu, profil lintas user dan API Shield; cek diff terhadap `ce0a091` | Filter lama masih satu tingkat untuk baca/mutasi; profil lintas user masih memakai policy `vendor.user-list` yang sama. Dibiarkan tidak berubah dan tidak diaktifkan pada v2. |
+| Lint / metadata / whitespace | `php -l` untuk seluruh file PHP tracked dan PHP kandidat; `composer validate --strict`; `git diff --check` dan `git diff --cached --check` | 135 file tanpa error sintaks; Composer valid; whitespace lulus. |
+| Unit resolver | PHPUnit `tests/unit` dengan bootstrap harness; ekspektasi level/maksimum dan exception untuk input v2 rusak | 41 tes / 41 assertion lulus. |
+| Integrasi regresi legacy | `--filter Legacy tests/integration`, source CORE 1.0.6 dari worktree detached dahulu, lalu kandidat pada dependency yang sama | Kedua run 4 tes / 17 assertion lulus. Hasil helper/menu anonim, sesi/group dan exception yang diuji identik. |
+| Integrasi kandidat | PHPUnit `tests/integration`; ekspektasi level, fail-closed, blokir call site lama, akun pending/inaktif/banned, grup efektif, dan permission individual tidak menaikkan tingkat umum | 9 tes / 49 assertion lulus pada Shield 1.5.0 / Settings 2.4.0. Suite gabungan `tests`: 50 tes / 90 assertion lulus pada masing-masing kombinasi, termasuk Shield 1.4.0 / Settings 2.2.0. |
+| Runtime HTTP / APP nyata | Login dan respons HTML/AJAX/API; mutasi, cache/CSRF, publish dan Portal MA | Tidak dijalankan. Integrasi CLI menggunakan Shield/DB nyata tetapi sesi diisi fixture CI4 dan tidak melakukan request HTTP. Tidak ada perubahan pada Portal MA atau ekosistem Nota Digital Printing. |
+
+Lingkungan: Windows, PHP CLI 8.2.12, Composer 2.9.5, CI4/appstarter 4.7.6, PHPUnit 10.5.67 dan dua APP sementara tanpa `.env` dengan SQLite `:memory:`. Perintah reproduksi di `tests/README.md`. Instalasi awal terhalang CA Composer dan diulang dengan CA bundle XAMPP tanpa menonaktifkan TLS. Uji integrasi awal mengungkap masalah fixture (CSRF session, metadata SQLite serta service Auth/Settings persisten antar tes); fixture dikoreksi dan baseline/kandidat dijalankan ulang. Tidak ada database produksi yang dipakai.
+
+**Rekomendasi:** evaluasi HA-01 terlebih dahulu, termasuk guard pemanggilan legacy dan aturan akun aktif. Jangan publish rilis atau membuka v2 pada APP nyata; pemisahan endpoint serta tes HTTP dan regresi APP nyata masih diperlukan pada tahap yang berwenang.
 
 ### HA-01 — Evaluasi GPT Chat
 
