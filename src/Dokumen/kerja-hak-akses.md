@@ -1,6 +1,6 @@
 # Pekerjaan sementara — Revisi arsitektur hak akses CORE
 
-Status: HA-01 diterima teknis dengan catatan transisi; HA-02 menunggu arahan pemilik. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
+Status: HA-01 diterima teknis; kandidat HA-02 telah diuji di APP laboratorium dan menunggu evaluasi GPT Chat. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
 
 ## 1. Baseline dan aturan kolaborasi
 
@@ -122,7 +122,23 @@ Catatan dan arahan untuk HA-02 (menunggu pemilik):
 
 ### HA-02 — Laporan Cline
 
-Belum dikerjakan.
+**2 Desember 2026 (WIB) — kandidat integrasi laboratorium; menunggu evaluasi GPT Chat.** Synchronisasi CORE fast-forward ke `8e1533c076c27860379246e8da9b6f78b19c8e6d`. Commit implementasi CORE `c00ebba64e5d9988757e97aecdcae95f33eb13d5`; APP private [cirebonweb/cirebonweb-app](https://github.com/cirebonweb/cirebonweb-app), commit persiapan `79e1d40d0baa71f76bf45f5299a97a80f1c1d1ca` dan kandidat HTTP `f15c13ed94233b70b259b242ee5dd3fff6459b3b` (remote `main` terverifikasi). Commit yang memuat laporan ini terpisah dari implementasi.
+
+- **Persiapan/Audit APP:** belum ada Git lokal sebelum inisialisasi. Push dari daftar source yang ditinjau; cek path staging, pola rahasia, mode file, dan whitespace. Upload, aset hasil publish, `.env`, vendor, writable runtime, log, dump dan data lokal tidak dilacak. Path Composer `../cirebonweb-core`, `dev-main`, junction diverifikasi dari worktree runtime ke source CORE; lock kandidat mencatat commit implementasi. APP asal tetap legacy dan konfigurasi lama tidak digunakan oleh HTTP fixture. Runtime di worktree terpisah, PHP loopback `127.0.0.1:8962`, PHP 8.2.12, CI4 4.7.6, Shield 1.5.0, Settings 2.4.0, MariaDB 10.4.32; schema baru `crb_ha02_lab_20261202` diperiksa kosong sebelum migrasi. Tidak ada operasi pada schema `.env` lama. Namespace migration Settings → Shield → CORE dengan `-n`; jangan `--all` karena salinan migration APP. Publish `--public --writable` tanpa force: 48 file baru, `.htaccess` berbeda dibiarkan. Fixture: enam akun dummy, multi-group, permission langsung dan matrix, serta akun inactive, tanpa kredensial di Git.
+- **Kontrak/filter:** `routes()` dan policy legacy tetap default. `routesV2()` memetakan handler ke `lihat`/`kelola`; filter v2 menolak satu argumen, mengirim 302 HTML ke login, 401 JSON bila tidak ada sesi yang dapat dipakai, 403 bila grant/permission tidak cukup, dan `no-store` pada respons terfilter. Permission khusus memakai Shield `can()`, tidak menaikkan level. Global hanya menerima list group; Kelola session tetap sah pada modul. Sidebar biasa menguji Lihat; halaman sensitif yang meminta Kelola menguji Kelola. Pada APP auto-route dinonaktifkan, CSRF global aktif (token sesi untuk AJAX paralel), pagecache CI4 dan Debug Toolbar tidak dijalankan. v2 memerlukan flag proses dan guard schema/host/lingkungan; server lab wajib bind loopback. Auth Shield tetap mengelola login; registrasi dan magic link tidak didaftarkan pada v2 lab.
+- **Inventaris:** `CrbRoutes::routesV2()` adalah daftar endpoint CORE v2. `tabel` User List, User Login dan Cache serta `get-perangkat` (GET/POST) dibaca dengan Lihat; `get-id` User List, halaman/data log email dan optimasi memakai Kelola; refresh, SMTP test, unggahan, reset, hapus, DB maintenance dan simpan memakai Kelola. Statistik memakai modul resource masing-masing; dropdown memeriksa `dropdown.<resource>` selain route utama. Profil sendiri memakai `profil`, lintas akun memerlukan `profil.lintas`; perubahan kredensial lintas akun tetap ditutup. Empat mutasi User List tidak terdaftar di v2 dan ditolak juga pada controller. UI Cache, Umum, login log, User List dan profil menyelaraskan tombol dengan akses; backend tetap sumber otorisasi. Bug `findAll()` pada Dropdown Query Builder diperbaiki setelah HTTP menunjukkan 500.
+- **Shield Settings:** pada schema fixture hitung override kelas `AuthGroups`/`Config\AuthGroups` = 0; seeder membandingkan groups, matrix, dan permissions efektif terhadap source. Audit write CORE: formulir Setting Umum menulis key `App` tetap; referensi `AuthGroups` di controller UserList membaca definisi dan menulis membership, bukan konfigurasi Settings. APP lain belum diaudit. Penulis DB/Settings atau deployment masih dapat mengubah policy efektif; sebelum rollout, batasi akses penulisan, audit override termasuk context, dan jangan menyalin policy fixture ke target nyata.
+
+| Bukti | Hasil aktual |
+| --- | --- |
+| Lint / validasi | PHP 135 CORE, 87 APP lulus; JavaScript yang diubah lulus `node --check`; Composer `validate --strict` dan `git diff --check` lulus pada kedua repo. |
+| CORE unit / integrasi | 42/42 dan 9/49; 51 tes/91 assertion per kombinasi Shield/Settings 1.4.0/2.2.0 dan 1.5.0/2.4.0. Integrasi ini tetap memakai SQLite/fixture. |
+| APP PHPUnit | 5 tes/7 assertion, `--no-coverage`. |
+| HTTP legacy (7 cek) | APP persiapan `79e1d40`, CORE worktree di atas `8e1533c` dengan perubahan HA-02 lokal saat smoke: anonim dashboard 302 dan group 403; login form 200 dan POST login 303; dashboard, group page dan User List tabel 200. Bukan rerun runtime pada tag 1.0.6. |
+| HTTP v2 (44 cek) | Ulang lulus pada pasangan SHA implementasi CORE/APP di atas. Publik 200; API anonim/inaktif 401; shorthand, read-only mutation dengan CSRF valid, absence permission, resource lain, cross-profile mutation dan CSRF hilang 403; POST read, multi-group, Shield individual+grant dan Kelola cache 200; User List mutation tak terdaftar 404. Exact/prefix exception dan deny absolut terbukti. |
+| Edge headless | Login nyata melalui form, sidebar diizinkan/ditolak, tombol Simpan dan Clear reader nonaktif, termasuk tombol DataTables yang dibuat JS. |
+
+**Batas:** ini bukan audit lengkap semua controller/view maupun bukti browser untuk seluruh endpoint. Pending/banned dibuktikan oleh integrasi CORE, tidak melalui login HTTP terpisah. Belum uji operasional SMTP, maintenance DB, semua variasi override APP, rolling publish template, atau regresi HTTP versi 1.0.6. Tidak mengubah Portal MA, matriks bisnisnya, atau Nota; tidak ada release/tag baru dan tidak lanjut HA-03. Dokumen sementara dan file audit lokal dipertahankan.
 
 ## 6. Penutupan dokumen sementara
 
