@@ -1,6 +1,6 @@
 # Pekerjaan sementara — Revisi arsitektur hak akses CORE
 
-Status: kontrak konsep awal disetujui pemilik; implementasi bertahap dimulai dari HA-01. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
+Status: HA-01 diterima teknis dengan catatan transisi; HA-02 menunggu arahan pemilik. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
 
 ## 1. Baseline dan aturan kolaborasi
 
@@ -8,7 +8,8 @@ Status: kontrak konsep awal disetujui pemilik; implementasi bertahap dimulai dar
 - Referensi permanen: [Konsep](Konsep.md), [Hak akses](modul-hak-akses.md), [Profil](modul-profil.md), [Daftar kerja](daftar-kerja.md), [Log AI](log-ai.md), [Arsitektur](../../ARSITEKTUR.md), [Command](../../COMMAND.md), [README](../../README.md).
 - GPT Chat menyusun kontrak, mengaudit source/laporan, mengarahkan koreksi dan bila perlu memperbarui dokumen ini. Cline mengimplementasi, menguji runtime, memperbarui laporan pada bagian akhir file ini, commit dan push. Pemilik memberi persetujuan tahap. Jangan menimpa perubahan pihak lain, jangan force push, jangan otomatis lanjut tahap berikutnya.
 - CORE reusable untuk berbagai APP; APP menentukan policy. Digital Printing dan Portal MA Lama read-only. Tidak menetapkan matriks bisnis Portal MA. Jangan mengubah A–G, H sementara, transaksi, migration, konfigurasi/wewenang akun bisnis atau pekerjaan Nota di main Portal MA.
-- Pengujian boleh memakai Portal MA dengan menaikkan versi CORE, tetapi gunakan worktree/branch uji terpisah dari pekerjaan Nota, konfigurasi lokal dan database test terisolasi. Jangan menyalin kredensial ke Git, jangan mengganggu server/db/worktree Cline Portal MA. Jika isolasi tidak tersedia, laporkan blocker; gunakan APP uji bersih jika memungkinkan. Baseline kompatibilitas: uji dahulu versi 1.0.6 terhadap APP uji, lalu kandidat CORE; jangan upgrade main Portal MA tanpa arahan tersendiri. Perubahan Portal MA uji tidak digabung ke main.
+- Informasi pemilik 2 Desember 2026: APP `D:\xampp\htdocs\cirebonweb-app` khusus laboratorium CORE, dependency Composer path `../cirebonweb-core`, dev-main; boleh dibangun ulang setelah verifikasi target DB dan backup bila dibutuhkan. Gunakan APP ini untuk HTTP/browser/publish dan integrasi CORE tanpa menunggu release. Periksa symlink/junction vs mirror, autoload, SHA source nyata (reference lock belum tentu HEAD yang berjalan), serta file bootstrap hasil publish yang tidak otomatis tersinkron. Pertahankan harness unit/CLI di CORE. Cline tetap dalam percakapan CORE; multi-root workspace CORE+APP bila perlu. Usulan GPT Chat: simpan APP sebagai repository private terpisah jika pemilik menginstruksikan, dengan source uji, composer.json/lock portabel, fixture dummy, instruksi setup; audit rahasia dan histori Git sebelum push, jangan unggah .env, vendor, dump, log sensitif atau kredensial; jangan mengubah visibility publik tanpa izin. Catat SHA CORE dan APP atau diff lokal yang digunakan; laporan utama tetap pada dokumen ini.
+- Portal MA hanya untuk regresi integrasi akhir setelah kandidat CORE stabil; worktree/branch uji terpisah, dependency terkunci dan DB test terisolasi. Baseline bandingkan versi CORE yang terkunci pada APP, rilis 1.0.6 bila diperlukan, lalu kandidat. Jangan upgrade main Portal MA tanpa arahan tersendiri; tidak menggabungkan perubahan uji ke main.
 - Versi tiga angka dengan setiap segmen 0–9 sesuai arahan pemilik (1.0.7, 1.0.8, 1.0.9, 1.1.0, dst. sampai 2.0.0 bila diperlukan). Jangan ubah tag/rilis lama. Commit tidak harus menghasilkan rilis. Usulkan rilis setelah paket kerja lolos pengujian dan evaluasi; pastikan README, tag, release notes dan referensi Composer konsisten. Breaking change harus eksplisit (pertimbangkan major 2.0.0; constraint ^1.0 tidak akan memasangnya). Jangan menerbitkan rilis parsial yang membuka hak akses; kandidat lokal dapat diuji melalui dependency path/worktree atau ref yang terkunci, tanpa edit vendor permanen.
 
 ## 2. Kontrak konsep yang disetujui
@@ -49,8 +50,8 @@ Format list group nonkosong adalah singkatan Kelola; bentuk eksplisit kelola jug
 
 | Tahap | Cakupan | Status |
 | --- | --- | --- |
-| HA-01 | Baseline, resolver CrbAkses bertingkat, validasi config, helper dan unit test; kontrak baru belum diaktifkan pada route APP/vendor | Aktif |
-| HA-02 | Filter, route builder, menu, action UI dan otorisasi per endpoint CORE; pemisahan profil sendiri/lintas user, statistik/dropdown, integrasi permission Shield | Menunggu evaluasi |
+| HA-01 | Baseline, resolver CrbAkses bertingkat, validasi config, helper dan unit test; kontrak baru belum diaktifkan pada route APP/vendor | Diterima teknis; catatan ditindaklanjuti HA-02 |
+| HA-02 | Filter, route builder, menu, action UI dan otorisasi per endpoint CORE; pemisahan profil sendiri/lintas user, statistik/dropdown, integrasi permission Shield | Siap setelah arahan pemilik |
 | HA-03 | User List, delegasi group/permission, proteksi akun istimewa, syncGroups, multi-group label, hardening template session/CSRF/pagecache dan kebijakan default | Menunggu |
 | HA-04 | Troubleshooting production opsional CORE: rancang kontrak dan implementasi setelah persetujuan rinci | Menunggu |
 | HA-05 | Uji APP bersih, regresi kompatibilitas Portal MA terisolasi, review publish/dependency, rilis kandidat stabil, konsolidasi dokumentasi permanen dan hapus file sementara setelah izin | Menunggu |
@@ -109,7 +110,19 @@ Lingkungan: Windows, PHP CLI 8.2.12, Composer 2.9.5, CI4/appstarter 4.7.6, PHPUn
 
 ### HA-01 — Evaluasi GPT Chat
 
-Menunggu hasil Cline.
+**2 Desember 2026 — diterima teknis sebagai fondasi, bukan persetujuan aktivasi v2 atau release.** GPT Chat memeriksa main `ce66363ec9972304e7df3335de469516598f7663`, commit implementasi `905453234298373c5fdf7e5e295668ee7cb779ce`, resolver, helper, README harness, ringkasan assertion source tes dan laporan Cline. Tidak menjalankan ulang tes runtime/lint. Hasil Cline: 50 tes/90 assertion per kombinasi Shield/Settings, legacy baseline/kandidat 4 tes/17 assertion. Source resolver sesuai konsep max grant, exact/prefix exception dan deny absolut; belum ada bukti HTTP.
+
+Catatan dan arahan untuk HA-02 (menunggu pemilik):
+- Pertahankan guard v2 terhadap `aksesModul($module)` tanpa level. Gunakan level eksplisit di seluruh call site internal v2, termasuk menu yang memeriksa Lihat; jangan mengubah arti call site legacy atau menghapus guard hanya untuk mendapatkan sintaks ringkas. Filter v2 juga sebaiknya mewajibkan level eksplisit; jika memakai shorthand baca, hanya boleh setelah memastikan route mutasi lama tidak bisa lolos. Legacy satu argumen tetap berperilaku lama. Legacy resolver hanya mengembalikan level Lihat, sehingga jangan sekadar menambah cek Kelola tanpa mempertimbangkan kontrak legacy; pisahkan jalur kompatibilitas secara teruji.
+- Setujui secara teknis pemeriksaan active, banned, pending dan aktivasi untuk hak terproteksi. Public read tetap tersedia sebagai akses anonim. Audit konfigurasi Shield efektif dan override Settings; jangan mengganti mesin permission Shield. APP mengelola AuthGroups melalui source; cegah atau deteksi override tidak sah dan dokumentasikan konsekuensinya sebelum aktivasi.
+- Catatan kecil: grantMap saat ini menerima `kelola => 'session'` juga pada global. Kontrak global ditujukan untuk daftar group; rekomendasi batasi global pada list group saja, pertahankan session Kelola lokal eksplisit. Tambahkan tes penolakan global session bila disetujui. Validasi seluruh policy di setiap evaluasi fail closed; ukur dampaknya saat menu/route APP bertambah, jangan mengorbankan keamanan demi cache.
+- HA-02: inventaris semua route CORE (baca/mutasi/side effect, termasuk POST read), filter grup/override/auto-route, helper/controller/profile/sidebar dan action UI. Jaga legacy; pada v2 klasifikasi baca/kelola secara eksplisit, permission khusus via Shield dengan respons HTTP konsisten. Pemisahan profil pribadi vs lintas akun, statistik per resource, dropdown sensitif. Test request langsung, anonim/invalid session, 401/403, global, multi-group, read-only, permission khusus dan mutasi. Jangan menganggap akses Lihat mengizinkan membaca rahasia. Untuk User List mutasi yang belum aman sampai HA-03, jangan membuka kepada aktor baru; gunakan kebijakan uji terisolasi.
+- APP lokal khusus CORE menjadi target utama uji HTTP. HA-02 boleh mengaktifkan v2 hanya pada APP laboratorium yang terisolasi, bukan Portal MA atau APP nyata. Siapkan baseline legacy dan regresi pada APP, cek CSRF/cache/route filter dan otorisasi backend. HA-03 tetap menangani hardening lengkap User List dan template. Jika blocker, laporkan dan hentikan aktivasi yang tidak aman. Tidak ada release sebelum evaluasi.
+- Laporan HA-02 harus mencatat SHA CORE, SHA APP (atau status/diff jika belum Git), versi dependency, mode path, route/filter aktual, tes HTTP dan hasil expected/actual, serta perubahan fixture. Jangan lanjut HA-03 otomatis.
+
+### HA-02 — Laporan Cline
+
+Belum dikerjakan.
 
 ## 6. Penutupan dokumen sementara
 
