@@ -1,0 +1,178 @@
+<?php
+
+declare(strict_types=1);
+
+use CodeIgniter\Config\Factories;
+use CodeIgniter\Shield\Entities\User;
+use CodeIgniter\Shield\Models\UserModel;
+use CodeIgniter\Test\CIUnitTestCase;
+use Config\Services;
+
+final class CrbAksesIntegrationTest extends CIUnitTestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Services::resetSingle('auth');
+        Services::resetSingle('settings');
+        $database = config('Database');
+        if ($database->defaultGroup !== 'tests' || $database->tests['DBDriver'] !== 'SQLite3'
+            || $database->tests['database'] !== ':memory:') {
+            self::fail('Use a fresh appstarter with a SQLite3 in-memory tests connection.');
+        }
+
+        $db = db_connect('tests');
+        $db->close();
+        $db->resetDataCache();
+        config('Security')->csrfProtection = 'session';
+        $migrations = Services::migrations(null, $db, false);
+        $migrations->setNamespace('CodeIgniter\\Settings')->latest('tests');
+        $migrations->setNamespace('CodeIgniter\\Shield')->latest('tests');
+
+        setting('AuthGroups.groups', ['reader' => ['title' => 'Reader'], 'editor' => ['title' => 'Editor']]);
+        setting('AuthGroups.matrix', ['reader' => [], 'editor' => []]);
+        setting('AuthGroups.permissions', ['demo.export' => 'Export']);
+        setting('Auth.actions', ['register' => null, 'login' => null]);
+        $session = setting('Auth.sessionConfig');
+        $session['allowRemembering'] = false;
+        setting('Auth.sessionConfig', $session);
+        session()->remove($session['field']);
+
+        Factories::injectMock('config', 'CrbMenu', new class {
+            public array $menuApp = [['key' => 'public'], ['key' => 'session'], ['key' => 'restricted']];
+        });
+    }
+
+    private function policy(array $modules, array $extra = []): void
+    {
+        Factories::injectMock('config', 'CrbAkses', (object) ($extra + ['modules' => $modules]));
+    }
+
+    private function actor(bool $active = true, ?string $status = null): User
+    {
+        $provider = model(UserModel::class);
+        $id = $provider->insert(new User(['username' => 'fixture-user', 'active' => $active, 'status' => $status]));
+        return $provider->findById($id);
+    }
+
+    private function sessionFor(User $user, bool $pending = false): void
+    {
+        $data = ['id' => $user->id];
+        if ($pending) {
+            $data['auth_action'] = 'fixture';
+        }
+        session()->set(setting('Auth.sessionConfig')['field'], $data);
+    }
+
+    public function testLegacyAnonymousMenuAndHelper(): void
+    {
+        $this->policy(['public' => [], 'session' => 'session', 'restricted' => ['editor']]);
+        self::assertTrue(aksesModul('public'));
+        self::assertTrue(aksesMenu('public'));
+        self::assertFalse(aksesModul('session'));
+        self::assertFalse(aksesMenu('session'));
+        self::assertFalse(aksesModul('restricted'));
+        self::assertFalse(aksesMenu('restricted'));
+        self::assertFalse(aksesMenu('missing'));
+    }
+
+    public function testLegacySessionAndListIncludingShieldCaseMatching(): void
+    {
+        $user = $this->actor();
+        $user->addGroup('reader', 'editor');
+        $this->sessionFor($user);
+        $this->policy(['public' => [], 'session' => 'session', 'restricted' => ['ghost', 'EDITOR'], 'other' => ['ghost']]);
+        self::assertTrue(aksesModul('public'));
+        self::assertTrue(aksesModul('session'));
+        self::assertTrue(aksesMenu('session'));
+        self::assertTrue(aksesModul('restricted'));
+        self::assertTrue(aksesMenu('restricted'));
+        self::assertFalse(aksesModul('other'));
+    }
+
+    public function testLegacyMissingModuleThrows(): void
+    {
+        $this->policy([]);
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Konfigurasi CrbAkses::$modules harus mendefinisikan modul "missing".');
+        aksesModul('missing');
+    }
+
+    public function testLegacyInvalidGroupThrows(): void
+    {
+        $this->policy(['restricted' => [' ']]);
+        $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('Kebijakan group untuk modul "restricted" hanya boleh berisi nama group yang valid.');
+        aksesModul('restricted');
+    }
+
+    public function testV2ExplicitLevelsAndIndividualShieldPermission(): void
+    {
+        $user = $this->actor();
+        $user->addGroup('reader');
+        $user->addPermission('demo.export');
+        $this->sessionFor($user);
+        $this->policy(['public' => 'public', 'restricted' => ['lihat' => ['reader'], 'kelola' => ['editor']], 'other' => ['editor']], ['accessVersion' => 2]);
+
+        self::assertTrue(auth()->user()->can('demo.export'));
+        self::assertSame(1, tingkatAkses('restricted'));
+        self::assertTrue(aksesModul('restricted', 'lihat'));
+        self::assertFalse(aksesModul('restricted', 'kelola'));
+        self::assertSame(0, tingkatAkses('other'));
+        self::assertFalse(aksesModul('restricted', 'write'));
+        self::assertFalse(aksesModul('public'));
+        self::assertFalse(aksesMenu('public'));
+
+        $this->policy(['restricted' => ['reader']], ['accessVersion' => 2]);
+        self::assertSame(2, tingkatAkses('restricted'));
+        self::assertTrue(aksesModul('restricted', 'lihat'));
+        self::assertTrue(aksesModul('restricted', 'kelola'));
+    }
+
+    public function testV2EffectiveSettingsAndInvalidVersionsFailClosed(): void
+    {
+        $user = $this->actor();
+        $user->addGroup('reader');
+        $this->sessionFor($user);
+        $this->policy(['restricted' => ['reader']], ['accessVersion' => 2]);
+        self::assertSame(2, tingkatAkses('restricted'));
+        setting('AuthGroups.groups', ['editor' => ['title' => 'Editor']]);
+        self::assertTrue(auth()->user()->inGroup('reader'));
+        self::assertSame(0, tingkatAkses('restricted'));
+        self::assertSame(0, tingkatAkses('missing'));
+
+        foreach (['2', null, 3] as $version) {
+            $this->policy(['public' => []], ['accessVersion' => $version]);
+            self::assertFalse(aksesModul('public'));
+            self::assertSame(0, tingkatAkses('public'));
+        }
+
+        Factories::injectMock('config', 'CrbAkses', new class {
+            public int $accessVersion;
+            public array $modules = ['public' => []];
+        });
+        self::assertFalse(aksesModul('public'));
+        self::assertFalse(aksesModul('public', 'lihat'));
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('unusableSessions')]
+    public function testV2InvalidActorHasOnlyPublicView(bool $active, ?string $status, bool $pending): void
+    {
+        $user = $this->actor($active, $status);
+        $user->addGroup('reader');
+        $this->sessionFor($user, $pending);
+        $this->policy(['public' => 'public', 'session' => 'session', 'restricted' => ['reader']], [
+            'accessVersion' => 2, 'global' => ['kelola' => 'session'],
+        ]);
+        self::assertSame(1, tingkatAkses('public'));
+        self::assertSame(0, tingkatAkses('session'));
+        self::assertSame(0, tingkatAkses('restricted'));
+    }
+
+    public static function unusableSessions(): iterable
+    {
+        yield 'pending' => [true, null, true];
+        yield 'inactive' => [false, null, false];
+        yield 'banned' => [true, 'banned', false];
+    }
+}
