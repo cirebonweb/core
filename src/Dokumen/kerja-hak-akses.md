@@ -1,6 +1,6 @@
 # Pekerjaan sementara — Revisi arsitektur hak akses CORE
 
-Status: HA-03C2B2(a) koreksi diterima terbatas; acceptance belum lengkap; keputusan scope password/session dan checklist penyelesaian menunggu pemilik; B2(b) tertutup. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
+Status: HA-03C2B2(a) koreksi diterima terbatas; scope awal password/session native disetujui pemilik; penyelesaian acceptance B2(a) diizinkan; B2(b) tertutup. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
 
 ## 1. Baseline dan aturan kolaborasi
 
@@ -55,7 +55,7 @@ Format list group nonkosong adalah singkatan Kelola; bentuk eksplisit kelola jug
 | HA-03A | User List terbatas, delegasi group tanpa grant, koreksi HA-02 dan hardening template (laporan asal HA-03) | Diterima sebagai kandidat terbatas |
 | HA-03B | Desain lifecycle akun, delegasi group bergrant, permission individual, user_log dan verifikasi freshness | Diterima teknis; kontrak disetujui pemilik |
 | HA-03C1 | Fondasi user_log, migration additive, service dan audit atomik mutasi HA-03A | Diterima teknis; audit terbatas |
-| HA-03C2 | C2A service grant, C2B1 proof of concept, C2B2 native epoch/lifecycle, C2C credential/recovery | B2(a) kandidat password/session; koreksi acceptance; B2(b) tertutup |
+| HA-03C2 | C2A service grant, C2B1 proof of concept, C2B2 native epoch/lifecycle, C2C credential/recovery | B2(a) scope password/session disetujui; penyelesaian acceptance aktif; B2(b) tertutup |
 | HA-03C3 | UI riwayat, hardening, regresi dan publish | Menunggu evaluasi C2 |
 | HA-04 | Troubleshooting production opsional CORE: rancang kontrak dan implementasi setelah persetujuan rinci | Menunggu |
 | HA-05 | Uji APP bersih, regresi kompatibilitas Portal MA terisolasi, review publish/dependency, rilis kandidat stabil, konsolidasi dokumentasi permanen dan hapus file sementara setelah izin | Menunggu |
@@ -277,7 +277,7 @@ HA-03C dipecah menjadi C1 audit foundation, C2 lifecycle/delegasi group/permissi
 | Paket | Cakupan | Status |
 | --- | --- | --- |
 | HA-03C1 | Fondasi user_log dan integrasi atomik mutasi group terbatas HA-03A | Diterima teknis; audit terbatas |
-| HA-03C2 | C2A service grant, C2B1 proof of concept, C2B2 native epoch/lifecycle, C2C credential/recovery | B2(a) kandidat password/session; koreksi acceptance; B2(b) tertutup |
+| HA-03C2 | C2A service grant, C2B1 proof of concept, C2B2 native epoch/lifecycle, C2C credential/recovery | B2(a) scope password/session disetujui; penyelesaian acceptance aktif; B2(b) tertutup |
 | HA-03C3 | UI riwayat profil/User Log, hardening, regresi dan publish | Menunggu evaluasi C2 dan instruksi rinci |
 
 ### HA-03C1 — Instruksi GPT Chat
@@ -527,20 +527,26 @@ Siap setelah arahan pemilik. Tidak lanjut B2(b). Gunakan CORE main terbaru dan A
 - **Usulan keputusan scope pemilik:** kandidat pertama epoch-enabled mendukung password + session native saja (dua pasangan exact); remember issuance/restore/rotation, pending/MFA/action, magic link, register, direct login dan token non-session tetap tertutup. Ini pembatasan profil opt-in, bukan penghapusan fitur legacy/Shield. APP yang mewajibkan action/MFA atau jalur tidak didukung wajib menolak aktivasi, tidak bypass. Tidak menyalin private methods atau memperluas scope tanpa kebutuhan. Jika owner mewajibkan remember/pending pada kandidat pertama, tetap blocker dan perlu desain extension native terpisah. Keputusan scope belum disetujui pada evaluasi ini.
 - Fokus penerimaan berikutnya pada empat paket bukti yang terukur di bawah. Tidak perlu menambah subtahap roadmap atau mengulang semua bukti yang tidak terdampak. B2(b) tetap tertutup sampai penerimaan keamanan native dan scope owner. Tidak ada izin rollout.
 
-#### Penyelesaian B2(a) — checklist terarah, menunggu arahan pemilik
+#### Keputusan pemilik — cakupan awal auth epoch (3 Desember 2026)
+
+Pemilik secara eksplisit menyetujui cakupan awal auth epoch berbasis password dan session native serta meminta penyelesaian acceptance B2(a), merujuk evaluasi `547e43c8166cbb8da2ceb0cab800e85c1481d25c`. Profil awal opt-in mendukung autentikasi password sesuai validFields APP, session native, multi-device, rotasi SID, freshness group/permission dan revokasi. Remember issuance/restoration/rotation, pending action/MFA, magic link, registrasi mandiri, direct login/loginById dan authenticator non-session (access token/HMAC/JWT) tetap tertutup pada mode epoch. Ini bukan penghapusan permanen fitur Shield atau perubahan mode legacy off. APP yang membutuhkan action/MFA wajib atau jalur autentikasi yang belum didukung tidak boleh mengaktifkan profil ini; tidak boleh bypass. Cline tidak perlu mengimplementasikan remember/pending pada kandidat pertama, tetapi wajib membuktikan penolakan seluruh jalur yang tidak didukung. Dukungan tambahan membutuhkan evaluasi tersendiri. Kontrak empat rekomendasi epoch dan tujuh keputusan administrasi sebelumnya tetap berlaku.
+
+Persetujuan ini mengizinkan penyelesaian checklist B2(a) di CORE/APP lab saja. Bukan acceptance otomatis, izin B2(b), perubahan Portal MA, release/tag atau rollout.
+
+#### Penyelesaian B2(a) — checklist terarah (diizinkan pemilik)
 
 1. **Reotorisasi dan fault runtime (blocker):** HTTP C1 dan fixture-only C2A (tanpa membuka route production), actor login native, request melewati filter lalu menunggu account lock; writer kooperatif advance epoch/nonaktif/aktif, release, request ditolak; target/groups/direct/audit tidak berubah dan depth nol. Uji actual deadlock 1213 berbeda timeout 1205, query failure setelah lock/check dan koneksi terputus di epoch path, tidak sekadar preflight invalid. Pastikan cleanup/fail closed dan login baru normal setelah recovery; dua pasangan dependency. Rehash native dengan hash fixture yang membutuhkan rehash, race/rollback dan identity last-used/login event; bedakan efek metadata login yang sah dari authorization, jangan menjanjikan atomic semua efek login. Uji listener tidak melakukan mutasi sensitif dari stale evidence. Jangan membuat mekanisme login/event baru tanpa kebutuhan.
-2. **Coverage deny/route (blocker):** uji HTTP native old pending state/action verify/completion dari off ke on (fixture action asli, jangan memalsukan payload), loginById/direct login dan non-session lewat fixture-only adapter atau actual routes, required action/MFA config fail closed. Uji custom protected route/namespace override menggunakan native SessionAuth/CrbAkses, replay stale dan direct request; wrong/missing guard/event wiring, cache alias/per-route. Catat batas APP custom authorizer, reverse proxy/cache eksternal dengan checklist deploy, bukan klaim telah diuji proxy nyata. Jika scope password-only disetujui, cukup buktikan deny jalur lain; tidak perlu implementasi remember/pending baru. Jika tidak, tunggu keputusan scope.
+2. **Coverage deny/route (blocker):** uji HTTP native old pending state/action verify/completion dari off ke on (fixture action asli, jangan memalsukan payload), loginById/direct login dan non-session lewat fixture-only adapter atau actual routes, required action/MFA config fail closed. Uji custom protected route/namespace override menggunakan native SessionAuth/CrbAkses, replay stale dan direct request; wrong/missing guard/event wiring, cache alias/per-route. Catat batas APP custom authorizer, reverse proxy/cache eksternal dengan checklist deploy, bukan klaim telah diuji proxy nyata. Scope password/session telah disetujui: buktikan deny jalur lain; tidak perlu implementasi remember/pending baru.
 3. **Regresi yang gagal dan data restore (blocker):** perbaiki fixture CSRF C1 dan remember HA-03B berdasarkan mode yang tepat, rerun off dan on yang relevan; jangan menghapus assertion agar lulus. Fresh/upgrade runner sudah terbukti dua profil kosong; tambah populated upgrade existing user baseline tanpa menghapus data/audit dan tanpa lazy stamping. Backup/restore penuh dataset dummy berisi users/identity/grants/epoch/audit/session/remember/pending yang relevan; drill snapshot lama dengan epoch lebih rendah, maintenance/off-reader tidak melayani, invalidasi semua artefak lama, pertahankan fence terpercaya atau global invalidation aman, replay ditolak, login baru ID sama. Verifikasi checksums sebelum/sesudah sesuai perubahan yang memang disengaja, tidak mencetak credential. Full template/publish APP end-to-end dan infrastruktur production HA-05 tetap gerbang rollout, bukan alasan mengklaim B2(a) sudah deploy-ready.
 4. **Laporan:** hasil expected/actual per pasangan, exact SHA, failure/skipped dan alasan, checklist scope dan blocker; jalankan lint/Composer/diff/PHPUnit serta regresi terdampak. Pertahankan source/DDL yang sudah terbukti, perubahan kecil hanya untuk invariant yang gagal. Gunakan APP lab terisolasi dan verifikasi SELECT DATABASE sebelum migration/restore; commit CORE/APP terpisah, tambah laporan di bawah. Jangan lanjut B2(b)/C2C/C3/HA-04, Portal MA, release/tag atau rollout. Tidak mengulang semua pengujian lama jika tidak terdampak; jelaskan evidence yang digunakan kembali.
 
 ### HA-03C2B2(a) — Laporan penyelesaian acceptance Cline
 
-Menunggu keputusan scope dan arahan pemilik.
+Belum dikerjakan; scope disetujui dan checklist penyelesaian diizinkan pemilik.
 
 ### HA-03C2B2(b) — Lifecycle internal
 
-Tetap tertutup. Menunggu acceptance B2(a), evaluasi scope autentikasi oleh pemilik dan arahan implementasi.
+Tetap tertutup. Scope awal telah disetujui; menunggu acceptance B2(a), evaluasi GPT Chat dan arahan implementasi pemilik.
 
 ## 6. Penutupan dokumen sementara
 
