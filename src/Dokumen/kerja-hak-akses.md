@@ -296,7 +296,43 @@ HA-03C dipecah menjadi C1 audit foundation, C2 lifecycle/delegasi group/permissi
 
 ### HA-03C1 — Laporan Cline
 
-Belum dikerjakan.
+**2 Desember 2026 — fondasi C1, menunggu evaluasi; bukan izin operasional.** Sinkronisasi fast-forward: CORE `bb16d003084965bbf623effcacbab67e7c3555a1`, APP `9dd08cec635f830f15d65e03af34d24e4a15c339`. [Implementasi CORE `d3589ed8c45657931772b9b5ab4938e5b6e8bffb`](https://github.com/cirebonweb/core/commit/d3589ed8c45657931772b9b5ab4938e5b6e8bffb) dan [fixture/tes APP private `c775b6db5f2c1db0414e93a52770a19ec85c3e62`](https://github.com/cirebonweb/cirebonweb-app/commit/c775b6db5f2c1db0414e93a52770a19ec85c3e62) telah di-push dan diverifikasi pada `origin/main` masing-masing sebelum commit laporan. SHA laporan adalah commit yang memuat bagian ini (tidak direferensikan ke dirinya sendiri); SHA dan verifikasi remote dilaporkan bersama handoff.
+
+**Database-first.** Snapshot sebelum DDL: MariaDB 10.4.32/MySQLi, group default bersama, prefix kosong, Shield `users.id` PK `INT UNSIGNED`; `auth_identities`, `auth_groups_users`, `auth_permissions_users`, `users` InnoDB/`utf8mb4_general_ci`. Tabel grants memiliki PK sendiri dan index/FK owner ke users; FK grants cascade dan tabel audit belum ada. Migrasi berurutan Settings → Shield → CORE; jangan jalankan migration duplikat dari snapshot APP. `BuatUserLog` additive dan tidak bersyarat opt-in; collision tidak dilewati. `SHOW CREATE TABLE` aktual, tanpa counter `AUTO_INCREMENT` fixture:
+
+```sql
+CREATE TABLE `user_log` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(10) unsigned NOT NULL,
+  `actor_user_id` int(10) unsigned DEFAULT NULL,
+  `actor_type` varchar(16) NOT NULL,
+  `action` varchar(48) NOT NULL,
+  `created_at` datetime(6) NOT NULL,
+  `payload_version` smallint(5) unsigned NOT NULL,
+  `before_data` longtext DEFAULT NULL CHECK (json_valid(`before_data`)),
+  `after_data` longtext DEFAULT NULL CHECK (json_valid(`after_data`)),
+  PRIMARY KEY (`id`),
+  KEY `user_log_target_time` (`user_id`,`created_at`,`id`),
+  KEY `user_log_time` (`created_at`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;
+```
+
+DDL sumber memakai `JSON`; bentuk di atas representasi server MariaDB. **Tanpa FK** agar tidak mengubah hard-delete legacy dan tetap menjaga histori; actor/target divalidasi dari entity Shield yang dibaca setelah lock pada writer tercakup. ID tidak boleh didaur ulang; pembaca scoped tidak melakukan join yang membuang akun terhapus. Tidak ada auto-purge, backfill, correlation ID, actor non-user atau event permission/status/reset pada C1. Rollback deployment: hentikan writer yang mewajibkan audit atau nonaktifkan opt-in sesuai kebijakan, rollback kode bila diperlukan, pertahankan tabel dan ledger; `down()` menolak rollback DDL, bukan menghapus histori.
+
+**Kontrak integrasi.** `Config\CrbAkses::$userAuditEnabled = false` (default dan fallback untuk config lama); APP mengaktifkan eksplisit. Di lab private hanya kombinasi v2 + `CRB_LAB_AUDIT=1` pada schema C1 yang diizinkan. Tidak mengubah mode legacy. Writer `UserList::updateDelegatedGroups()` tetap group tanpa grant; mengunci kedua row user dalam urutan ID, memverifikasi model Shield memakai koneksi/tabel yang sama, engine, dan actor/target fresh, Kelola dihitung ulang dengan `CrbAksesResolver`, Shield `users.edit` dan allowlist lama/baru. `get-id` menyediakan `group_state` dari target ID + set membership; JS v2 menyertakannya. Token ini detektor stale pada level set, bukan bukti otorisasi/versi historis (tidak mendeteksi A→B→A). Pemanggil v2 harus kirim token; kontrak legacy tidak berubah. Setelah lock: audit opt-in memeriksa kolom/tipe/indeks/engine dan check JSON MariaDB dengan metadata lock; no-op selesai tanpa write; panggil `syncGroups()` Shield langsung, bukan hook legacy; bandingkan DB aktual dengan set yang diharapkan; append dan commit pada koneksi/transaksi yang sama. Invalidasi cache pascacommit tidak mengubah hasil transaksi. Writer luar kontrak/override APP atau perubahan Settings serentak tidak dijamin terkoordinasi.
+
+**Payload dan pembaca.** `UserAudit` hanya menerima event `groups.changed` v1 dengan actor `user`, target, waktu UTC mikrodetik dan `{"groups":[…]}` sebelum/sesudah. Key terdaftar, canonical ascending, tanpa duplikat; batas 64 group, 64 byte/key, 4 KiB/payload. Tidak menyalin request/entity/label, email, hash, token atau credential. `UserLogRepository::forUser()` internal, limit 1–100, filter action/actor/waktu UTC, keyset `(created_at,id)` DESC; cursor divalidasi dan terikat target/filter, bukan autentikasi. Pemanggil harus berotorisasi sebelum query; belum ada route/UI/ekspor. Append-only pada API aplikasi, bukan tamper-proof terhadap DBA.
+
+| Jenis verifikasi | Hasil aktual |
+| --- | --- |
+| Fresh/upgrade DDL | APP worktree dengan junction langsung ke root CORE, PHP 8.2.12, CI4 4.7.6, lokal. Fresh schema `crb_ha02_lab_c1_fresh` berprefix `zc1_`: migrasi Settings/Shield/CORE, seed, preflight audit dan reader lulus. Upgrade: restore schema fixture pra-C1 ke `crb_ha02_lab_c1_upgradeproof`; `spark migrate -n Cirebonweb` hanya menambah `BuatUserLog`; checksum users/identities/groups/permissions/profil identik, log kosong. HTTP C1 memakai schema `_upgrade` tanpa prefix. |
+| HTTP dan rollback | `tests/http-ha03c1.ps1`: opt-out **5** cek pada tabel sementara tidak ada, opt-in **14** cek + assertion DB. Missing/incompatible (index hilang) → 500; protected non-self/self/group terlarang → 403; credential campuran sentinel → 400; no-op → 200 tanpa log; stale → 409. Trigger terpisah memaksa INSERT membership dan INSERT audit gagal, masing-masing 500 dengan checksum lengkap fixture `users`, `auth_identities`, `auth_groups_users`, `auth_permissions_users`, `user_log` tidak berubah. Event sah tepat satu, ID dinamis actor/target, waktu dekat `UTC_TIMESTAMP`, payload `lab_basic` → `lab_alt` dan membership DB sesuai. Tidak mencetak nilai credential dari snapshot. |
+| Integrasi reader | `spark db:seed Ha03c1ReadFixture`, dua schema; 1.000 baris sintetis, timestamp sama, 500 baris target dalam 27 halaman (19/page), tanpa target lain, urutan deterministik. Filter actor/action/rentang, penolakan cursor lintas scope/filter, limit/field/tanggal invalid dan payload secret diuji. `EXPLAIN` query scoped tanggal + sort + limit memilih `user_log_target_time`, estimasi 500, `Using where; Using index`; bukan benchmark volume produksi. Baris sintetis di-rollback. |
+| Backup/restore & rollback deploy | `mysqldump --single-transaction --skip-lock-tables` dan restore ke `crb_ha02_lab_c1_restore` yang baru; checksum state akun+audit sama. `spark migrate:rollback -b 2` pada salinan restore ditolak oleh `down()` C1; checksum `migrations` dan `user_log` tetap sama. Bukan uji PITR/DR produksi. |
+| Statik dan PHPUnit | Review Shield provider/group/permission/identity, skema, guard route, payload dan writer. Lint PHP 140 CORE/87 APP, parse PowerShell, `node --check`, Composer `validate --strict` dan whitespace lulus. CORE **58 tes/101 assertion** per pasangan Shield/Settings 1.4.0/2.2.0 dan 1.5.0/2.4.0, termasuk validasi payload unit; APP PHPUnit **5/7**. |
+| Regresi dan publish | HTTP v2 HA-03A audit off **66** (termasuk reset fixture awal), smoke legacy **7**, HA-03B **59** pada 1.5.0/2.4.0. Fixture HA-03A lama tidak lengkap untuk run ini; suite lulus pada schema C1 audit off. Edge mengecek menu, tombol dan dialog group; tidak klik submit, bukti write dari HTTP. `publish --config --views --dry-run` tanpa tulis dan selective `--public --writable` 0 tulis/48 identik/1 dilewati, tanpa force. |
+
+**Cakupan dan gerbang.** Hanya writer group terbatas HA-03A/v2 saat opt-in tercakup. User List legacy (create/edit/group/status), self-profile termasuk email/nama/password dan hook info lintas profil, Shield register/actions/credential reset/CLI, APP overrides/hooks/import/jobs, Settings/config dan direct SQL belum tercakup. Login/email log dan audit transaksi bisnis bukan event `user_log`. Untuk APP yang mewajibkan audit lengkap, integrasikan atau tutup writer yang belum tercakup sebelum rollout. C2 menunggu review untuk lifecycle, revokasi, direct/group bergrant, proteksi admin dan writer lock; C3 menunggu otorisasi scope, redaksi dan UI. Belum ada uji konkurensi multi-proses C1, fault-injection koneksi terpisah, server MySQL selain MariaDB, HTTP C1 pada pasangan minimum, full fresh template end-to-end atau HTTP tag 1.0.6. Tidak ada perubahan Portal MA, release/tag, aktivasi operasional, endpoint baru, C2/C3/HA-04. File audit lokal dipertahankan di luar commit.
 
 ### HA-03C1 — Evaluasi GPT Chat
 
