@@ -1,6 +1,6 @@
 # Pekerjaan sementara — Revisi arsitektur hak akses CORE
 
-Status: HA-03A kandidat terbatas; HA-03B diterima teknis; kontrak HA-03C disetujui pemilik, HA-03C1 aktif. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
+Status: HA-03C1 diterima teknis sebagai fondasi audit terbatas; HA-03C2A (delegasi grant) siap setelah arahan pemilik. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
 
 ## 1. Baseline dan aturan kolaborasi
 
@@ -54,8 +54,8 @@ Format list group nonkosong adalah singkatan Kelola; bentuk eksplisit kelola jug
 | HA-02 | Filter, route builder, menu, action UI dan otorisasi per endpoint CORE; pemisahan profil sendiri/lintas user, statistik/dropdown, integrasi permission Shield | Diterima teknis; koreksi wajib HA-03 |
 | HA-03A | User List terbatas, delegasi group tanpa grant, koreksi HA-02 dan hardening template (laporan asal HA-03) | Diterima sebagai kandidat terbatas |
 | HA-03B | Desain lifecycle akun, delegasi group bergrant, permission individual, user_log dan verifikasi freshness | Diterima teknis; kontrak disetujui pemilik |
-| HA-03C1 | Fondasi user_log, migration additive, service dan audit atomik mutasi HA-03A | Aktif; disetujui pemilik |
-| HA-03C2 | Lifecycle, delegasi group bergrant, permission individual, provisioning, revokasi dan konkurensi | Menunggu evaluasi C1 |
+| HA-03C1 | Fondasi user_log, migration additive, service dan audit atomik mutasi HA-03A | Diterima teknis; audit terbatas |
+| HA-03C2 | C2A delegasi grant, C2B lifecycle/provisioning/revokasi, C2C credential/recovery | C2A siap setelah arahan pemilik; lainnya menunggu |
 | HA-03C3 | UI riwayat, hardening, regresi dan publish | Menunggu evaluasi C2 |
 | HA-04 | Troubleshooting production opsional CORE: rancang kontrak dan implementasi setelah persetujuan rinci | Menunggu |
 | HA-05 | Uji APP bersih, regresi kompatibilitas Portal MA terisolasi, review publish/dependency, rilis kandidat stabil, konsolidasi dokumentasi permanen dan hapus file sementara setelah izin | Menunggu |
@@ -276,8 +276,8 @@ HA-03C dipecah menjadi C1 audit foundation, C2 lifecycle/delegasi group/permissi
 
 | Paket | Cakupan | Status |
 | --- | --- | --- |
-| HA-03C1 | Fondasi user_log dan integrasi atomik mutasi group terbatas HA-03A | Aktif — diizinkan pemilik |
-| HA-03C2 | Lifecycle, delegasi group bergrant, permission individual, provisioning, revokasi dan konkurensi | Menunggu evaluasi C1 dan instruksi rinci |
+| HA-03C1 | Fondasi user_log dan integrasi atomik mutasi group terbatas HA-03A | Diterima teknis; audit terbatas |
+| HA-03C2 | C2A delegasi grant, C2B lifecycle/provisioning/revokasi, C2C credential/recovery | C2A siap setelah arahan pemilik; lainnya menunggu |
 | HA-03C3 | UI riwayat profil/User Log, hardening, regresi dan publish | Menunggu evaluasi C2 dan instruksi rinci |
 
 ### HA-03C1 — Instruksi GPT Chat
@@ -336,7 +336,34 @@ DDL sumber memakai `JSON`; bentuk di atas representasi server MariaDB. **Tanpa F
 
 ### HA-03C1 — Evaluasi GPT Chat
 
-Menunggu laporan Cline.
+**2 Desember 2026 — diterima teknis sebagai fondasi audit terbatas, bukan audit lengkap atau izin operasional/release.** CORE main `a11a754084151334715a363e32f7ee1e2fc8ff55`, implementasi `d3589ed8c45657931772b9b5ab4938e5b6e8bffb`, APP main `c775b6db5f2c1db0414e93a52770a19ec85c3e62` terverifikasi. Diperiksa laporan/DDL, perubahan UserList, migration BuatUserLog, UserAudit, UserLogRepository, test unit, config APP, http-ha03c1.ps1 dan Ha03c1ReadFixture. Tidak menjalankan ulang runtime. Terima hasil Cline 58/101 per pasangan dependency; HTTP C1 opt-out 5/opt-in 14 dan assertion DB; regresi 66 v2/7 legacy/59 freshness pada pasangan terbaru; fresh prefix/upgrade/restore, 500 record scoped/27 halaman, rollback membership/audit. Edge hanya dialog. C1 HTTP pasangan minimum, fault koneksi terpisah, konkurensi multi-proses, full fresh template, MySQL selain MariaDB, tag 1.0.6 HTTP belum terbukti.
+- Terima DDL additive, UTC mikrodetik, payload_version, whitelist, index dan keyset, tanpa FK untuk kompatibilitas legacy dan histori (APP wajib tidak reuse ID), down() menolak drop; dokumentasikan prosedur deploy/rollback dan batas DB MySQLi, karena migration tetap dijalankan meskipun fitur off. Jangan mengklaim database lain didukung. Audit opt-in tidak berarti DDL opsional; periksa kompatibilitas namespace migration pada finalisasi.
+- Mutasi group dan append berada pada shared transaction, verifikasi model/engine dan reauthorize actor fresh; no-op tanpa log. C1 sengaja bypass hook legacy terapkanGrup pada v2; catat kontrak extension v2 agar APP tidak dapat melewati guard/audit. Reader internal forUser tidak melakukan otorisasi sendiri dan cursor scope bukan token akses; C3 harus menambah authorizer/serializer, tanpa membuka endpoint sekarang. JSON dan group key historis tidak bergantung pada label/group yang masih terdaftar saat dibaca.
+- **Koreksi wajib sebelum ekspansi C2:** UserAudit::enabled() memakai null coalescing (null dianggap false), dan auditEnabled=true pada legacy tidak menolak jalur legacy yang tidak tercakup. Saat fitur audit diwajibkan, tolak konfigurasi explicit invalid (termasuk null/tidak terinisialisasi bila relevan) serta kombinasi mode yang tidak didukung; audit on tidak boleh dianggap audit lengkap. Default off hanya untuk config lama yang tidak mendefinisikan properti atau explicit false. Definisikan cakupan yang jujur: untuk APP audit-required, semua writer administrasi yang belum dicakup harus ditutup atau dimigrasikan sebelum operasional; mulai tutup/gate jalur v2 yang belum tercakup termasuk self-profile nama/email/password dan registrasi/reset/CLI yang relevan, dengan kompatibilitas opt-out dan inventaris writer eksternal. Jangan membuat klaim dapat mengendalikan direct SQL/CLI di luar kontrak; dokumentasikan deployment/access control.
+- group_state C1 adalah hash snapshot set, bukan versi monotonic; menerima A→B→A secara desain, bukan bukti historical stale detection. Untuk edit group+direct di C2, ikat token ke seluruh state relevan dan evaluasi revision/version bila diperlukan, tetap reauthorize/lock. Jangan membuat revision baru tanpa alasan. Uji konkurensi menggunakan dua proses dan barrier, serta failure koneksi/model override (bila tidak bisa dibuktikan, tutup jalur terkait). Test C1 protected non-self/rollback state sudah jauh lebih baik; pertahankan.
+
+### HA-03C2 — Arahan implementasi bertahap GPT Chat
+
+Kontrak pemilik sudah disetujui pada `bb16d003084965bbf623effcacbab67e7c3555a1`. Untuk mengurangi risiko, **C2 dipecah menjadi paket internal C2A (grant), C2B (lifecycle/provisioning), C2C (credential/recovery jika diperlukan)**. Ini pengaturan teknis urutan pekerjaan, bukan keputusan policy baru. Hanya C2A siap setelah arahan pemilik; C2B/C2C menunggu evaluasi, kontrak detail dan bukti revokasi. C3 tetap UI riwayat/hardening/regresi. Tidak perlu dokumen terpisah.
+
+### HA-03C2A — Instruksi GPT Chat: delegasi group bergrant dan permission individual
+
+1. Sinkronkan CORE/APP dan pelajari dokumen kerja, tambahan kebutuhan, evaluasi C1 dan publish. Baseline CORE `a11a754084151334715a363e32f7ee1e2fc8ff55`, APP `c775b6db5f2c1db0414e93a52770a19ec85c3e62`. APP lab private, DB fixture baru, MySQLi/InnoDB, junction dan loopback. Jaga local audit; jangan ubah Portal MA atau tag/release.
+2. Kerjakan koreksi konfigurasi dan cakupan audit C1 di atas; pastikan mode legacy default/off tidak berubah tanpa alasan. Pertahankan C1 group tanpa grant sebagai kasus kompatibel. Bangun service command/transaction reusable yang tidak menduplikasi resolver/Shield. Ekspansi v2 ke group bergrant dan direct permission hanya melalui policy APP eksplisit, default deny, dan audit wajib untuk operasi yang baru dibuka. Jangan menganggap semua Kelola otomatis boleh memberi grant. Pertahankan hook legacy; extension v2 tidak boleh bypass guard/transaction.
+3. Rancang policy kecil dan jelas: actor group, target scope, group/permission konkret yang boleh ditambah/dicabut dan batas komposisi hasil; integrasikan policy domain APP dengan kontrak fail closed jika efek tidak diketahui. Gunakan katalog/matrix efektif Shield dan resolver CORE, jangan membuat matcher permission kedua. Periksa Kelola vendor.user-list + Shield users.edit (dan permission tambahan khusus bila benar-benar perlu; usulkan/dokumentasikan), actor-target lama/baru, wildcard/privileged dan efek grant di luar CORE. Larang self-escalation, target protected termasuk privileged efektif melalui direct/group, grant administrasi/delegasi pada alur biasa, wildcard direct dan grant yang tidak eksplisit. Protected tetap tidak dapat dimutasi melalui web; tidak mengimplementasikan kuorum semu. APP fixture menentukan batas, bukan policy Portal MA. Jika kontrak APP tidak memadai atau membutuhkan keputusan baru, biarkan operasi berisiko tertutup dan laporkan.
+4. Mutasi grant harus memakai satu shared DB transaction, lock actor/target order konsisten, reread fresh, reauthorize level/permission/policy dan validasi komposisi, deteksi editor stale atas group + direct permission, validasi delta tambah/cabut. Pertahankan grant yang berada di luar kewenangan atau tolak penggantian penuh; jangan menghapus diam-diam. Gunakan Shield syncGroups/syncPermissions atau API asli yang sesuai, verifikasi persisten sebelum commit, audit event dalam transaksi sama. Perubahan jabatan: review direct grant secara eksplisit dengan policy APP; pertahankan yang disetujui dan layak, cabut sisanya hanya jika actor berwenang. Jika perubahan group tidak bisa direkonsiliasi dengan direct grant secara aman, tolak. Jangan auto-revoke semata karena satu group hilang; tidak menghidupkan kembali grant yang sudah dicabut. Tidak ada expiry permission atau permission refresh tambahan.
+5. Perluas UserAudit dengan event permission individual (mis. permissions.changed) serta kombinasi group/direct yang atomik dengan kontrak event/correlation yang konsisten. Whitelist before/after identifier, versi payload, waktu UTC dan actor/target; tanpa secret, label atau payload mentah. Group+direct berubah bersamaan harus berhasil seluruhnya atau rollback seluruhnya termasuk semua event. Jangan mencatat no-op/denied sebagai sukses. C1 data tetap dapat dibaca; jangan membuat migration/destructive redesign tanpa kebutuhan. Reader internal boleh mendukung action baru; UI riwayat/ekspor menunggu C3.
+6. Buka route/UI administrasi grant hanya yang diperlukan setelah backend terbukti aman; UI per target/aksi dan request langsung wajib sama-sama aman. Jika belum cukup, uji lewat fixture service tanpa membuka endpoint. Tidak membuka create akun, status, reaktivasi, reset kredensial lintas akun, perubahan email login admin atau pengelolaan protected pada C2A. Jangan membuat menu riwayat, fitur delete akun atau troubleshooting.
+7. Acceptance: uji allowed/denied group bergrant, permission direct tanpa modul, Lihat+permission bila aktivitas mengizinkan, permission group vs direct, grant lain tetap sah, tambah/cabut yang tidak didelegasikan, grant transitif/administrasi/wildcard, privileged non-self, self, inactive, actor kehilangan grant/permission saat menunggu lock, target stale dan komposisi majemuk, target dengan grant di luar scope, role transfer/review, no-op, missing/incompatible audit, mixed credential input dan rollback kedua jenis grant + audit. Uji dua proses dengan barrier pada target sama dan actor yang kehilangan akses (gunakan writer yang mematuhi locking); cek deadlock/timeout fail closed dan snapshot relevan lengkap. Jangan mengklaim serialisasi writer eksternal/Settings yang tidak berkoordinasi. Dua sesi freshness setelah commit menggunakan Shield, tanpa login ulang. Perbaiki test ID dinamis, audit payload sentinel dan pagination; jalankan suite terkait C1/HA-03B/legacy/v2, kedua pasangan dependency, lint/Composer/diff, HTTP dan browser bila UI berubah. Bedakan test yang belum dilakukan; jika concurrency atau otorisasi tidak terbukti jangan buka mutasi terkait. Full fresh install/regresi tag 1.0.6 masih gerbang finalisasi.
+8. Commit source/tests CORE dan APP terpisah, update laporan berikut. Sertakan kontrak config aktual dan contoh fixture, matriks operasi actor/target, state sebelum/sesudah, audit event, perintah dan hasil tes termasuk konkurensi, coverage writer dan keputusan yang masih diperlukan untuk C2B. Laporkan SHA implementasi/APP/laporan, status push, risiko. Tidak lanjut C2B/C2C/C3/HA-04 tanpa evaluasi dan arahan pemilik.
+
+### HA-03C2A — Laporan Cline
+
+Belum dikerjakan.
+
+### HA-03C2B / C2C — Paket lanjutan
+
+Menunggu evaluasi C2A. C2B menangani provisioning, status, reaktivasi dan revokasi race-safe dengan audit, protected tetap tertutup sampai kontrak quorum/recovery disetujui. C2C menangani credential/reset/recovery dan writer terkait jika membutuhkan paket terpisah. Keduanya tidak diimplementasikan melalui instruksi C2A.
 
 ## 6. Penutupan dokumen sementara
 
