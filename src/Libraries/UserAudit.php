@@ -1,0 +1,153 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Cirebonweb\Libraries;
+
+use CodeIgniter\Database\BaseConnection;
+use CodeIgniter\Shield\Entities\User;
+use DateTimeImmutable;
+use DateTimeZone;
+use InvalidArgumentException;
+use RuntimeException;
+
+final class UserAudit
+{
+    public const GROUP_CHANGED = 'groups.changed';
+    public const TABLE = 'user_log';
+    private bool $ready = false;
+
+    public function __construct(private readonly BaseConnection $db)
+    {
+    }
+
+    public static function enabled(): bool
+    {
+        $enabled = config('CrbAkses')->userAuditEnabled ?? false;
+        if (! is_bool($enabled)) {
+            throw new RuntimeException('Invalid user audit configuration.');
+        }
+
+        return $enabled;
+    }
+
+    /** Hold metadata lock until commit; reject missing/incompatible storage before the mutation. */
+    public function assertReady(string $usersTable): void
+    {
+        $this->ready = false;
+        $this->assertTransaction();
+        $columns = [
+            'id' => ['bigint', true, false], 'user_id' => ['int', true, false],
+            'actor_user_id' => ['int', true, true], 'actor_type' => ['varchar', false, false],
+            'action' => ['varchar', false, false], 'created_at' => ['datetime', false, false],
+            'payload_version' => ['smallint', true, false], 'before_data' => ['json', false, true],
+            'after_data' => ['json', false, true],
+        ];
+        $table = $this->db->prefixTable(self::TABLE);
+        if (! $this->db->table(self::TABLE)->select(array_keys($columns))->where('1 = 0', null, false)->get()) {
+            throw new RuntimeException('User audit schema unavailable.');
+        }
+        $schema = $this->db->query(
+            'SELECT c.*, t.ENGINE FROM information_schema.COLUMNS c JOIN information_schema.TABLES t'
+            . ' USING (TABLE_SCHEMA, TABLE_NAME) WHERE c.TABLE_SCHEMA = DATABASE() AND c.TABLE_NAME = ?',
+            [$table],
+        );
+        $actual = array_column($schema->getResultArray(), null, 'COLUMN_NAME');
+        $maria = stripos($this->db->getVersion(), 'MariaDB') !== false;
+        $checks = $maria ? array_column($this->db->query(
+            'SELECT CONSTRAINT_NAME, CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS'
+            . ' WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$table],
+        )->getResultArray(), 'CHECK_CLAUSE', 'CONSTRAINT_NAME') : [];
+        foreach ($columns as $name => [$type, $unsigned, $nullable]) {
+            $field = $actual[$name] ?? [];
+            $matchesType = ($field['DATA_TYPE'] ?? '') === $type
+                || ($type === 'json' && ($field['DATA_TYPE'] ?? '') === 'longtext' && $maria
+                    && str_replace('`', '', strtolower($checks[$name] ?? '')) === "json_valid({$name})");
+            if (! $matchesType || strcasecmp($field['ENGINE'] ?? '', 'InnoDB') !== 0
+                || str_contains($field['COLUMN_TYPE'], 'unsigned') !== $unsigned
+                || ($field['IS_NULLABLE'] === 'YES') !== $nullable
+                || ($type === 'datetime' && (int) $field['DATETIME_PRECISION'] !== 6)
+                || ($type === 'varchar' && (int) $field['CHARACTER_MAXIMUM_LENGTH'] !== ($name === 'action' ? 48 : 16))
+                || ($name === 'id' && ($field['COLUMN_KEY'] !== 'PRI' || $field['EXTRA'] !== 'auto_increment'))) {
+                throw new RuntimeException('Incompatible user audit schema.');
+            }
+        }
+        $userId = $this->db->query(
+            "SELECT DATA_TYPE, COLUMN_TYPE, COLUMN_KEY FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = 'id'",
+            [$this->db->prefixTable($usersTable)],
+        )->getRowArray();
+        if (($userId['DATA_TYPE'] ?? null) !== 'int' || $userId['COLUMN_KEY'] !== 'PRI' || ! str_contains($userId['COLUMN_TYPE'], 'unsigned')) {
+            throw new RuntimeException('Unsupported Shield user ID schema.');
+        }
+        $keys = $this->db->query('SELECT INDEX_NAME, COLUMN_NAME FROM information_schema.STATISTICS'
+            . ' WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? ORDER BY INDEX_NAME, SEQ_IN_INDEX', [$table])->getResultArray();
+        $indexes = [];
+        foreach ($keys as $key) {
+            $indexes[$key['INDEX_NAME']][] = $key['COLUMN_NAME'];
+        }
+        if (($indexes['PRIMARY'] ?? []) !== ['id'] || ($indexes['user_log_target_time'] ?? []) !== ['user_id', 'created_at', 'id']
+            || ($indexes['user_log_time'] ?? []) !== ['created_at', 'id']) {
+            throw new RuntimeException('Incompatible user audit indexes.');
+        }
+        $this->ready = true;
+    }
+
+    /** C1 accepts only authenticated user actors and persisted group keys. Never pass raw request data. */
+    public function appendGroupChange(User $actor, User $target, array $before, array $after, array $registered): void
+    {
+        $this->assertTransaction();
+        if (! $this->ready) {
+            throw new RuntimeException('User audit schema was not checked.');
+        }
+        $this->ready = false;
+        $before = self::groupPayload($before, $registered);
+        $after = self::groupPayload($after, $registered);
+        if ($before === $after || ! self::validUserId($actor->id) || ! self::validUserId($target->id) || (int) $actor->id === (int) $target->id) {
+            throw new InvalidArgumentException('Invalid group audit event.');
+        }
+        if (! $this->db->table(self::TABLE)->insert([
+            'user_id' => $target->id, 'actor_user_id' => $actor->id, 'actor_type' => 'user',
+            'action' => self::GROUP_CHANGED, 'payload_version' => 1,
+            'created_at' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u'),
+            'before_data' => $before, 'after_data' => $after,
+        ])) {
+            throw new RuntimeException('User audit append failed.');
+        }
+    }
+
+    public static function groupPayload(array $groups, array $registered): string
+    {
+        if (! array_is_list($groups) || count($groups) > 64) {
+            throw new InvalidArgumentException('Invalid audit group list.');
+        }
+        foreach ($groups as $key) {
+            if (! is_string($key) || ! preg_match('/\A[a-z0-9_-]+(?:\.[a-z0-9_-]+)*\z/', $key)
+                || strlen($key) > 64 || ! array_key_exists($key, $registered)) {
+                throw new InvalidArgumentException('Invalid audit group identifier.');
+            }
+        }
+        if (count(array_unique($groups)) !== count($groups)) {
+            throw new InvalidArgumentException('Duplicate audit group identifier.');
+        }
+        sort($groups, SORT_STRING);
+        $json = json_encode(['groups' => $groups], JSON_THROW_ON_ERROR);
+        if (strlen($json) > 4096) {
+            throw new InvalidArgumentException('Audit payload too large.');
+        }
+
+        return $json;
+    }
+
+    public static function validUserId(mixed $id): bool
+    {
+        return (is_int($id) || is_string($id)) && filter_var($id, FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1, 'max_range' => 4294967295]]) !== false;
+    }
+
+    private function assertTransaction(): void
+    {
+        if ($this->db !== db_connect() || $this->db->DBDriver !== 'MySQLi' || $this->db->transDepth !== 1 || ! $this->db->transStatus()) {
+            throw new RuntimeException('User audit requires the shared mutation transaction.');
+        }
+    }
+}

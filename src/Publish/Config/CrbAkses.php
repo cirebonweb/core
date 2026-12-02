@@ -10,6 +10,7 @@ class CrbAkses extends BaseConfig
     public array $global = [];
     public array $globalExcept = [];
     public array $userGroupDelegation = [];
+    public bool $userAuditEnabled = false;
 
     /**
      * Kebijakan akses per modul.

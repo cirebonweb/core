@@ -117,6 +117,7 @@ function aturFieldGrup(canEdit, selectedGroup, groups) {
 }
 
 let validatorSiap = false;
+let groupState = null;
 
 // Form Submit (Insert/Update)
 function simpan(id) {
@@ -128,6 +129,7 @@ function simpan(id) {
         CirebonwebForm.Fetch(CrbMenu.url("vendor.user-list", "get-id"), { id }, "POST", {}).done(function (response) {
             if (!response.success) return;
             const data = response.data;
+            groupState = data.group_state ?? null;
 
             $modalTitle.text("Edit Data");
             $btnSubmit.text("Update");
@@ -178,7 +180,11 @@ function simpan(id) {
         submitHandler: function () {
             if (canModifyUsers && typeof formCek !== 'undefined' && !formCek.isChanged()) return false;
 
-            CirebonwebForm.Fetch(currentPostUrl, $formData.serializeArray(), "POST", {
+            const fields = $formData.serializeArray();
+            if (!canModifyUsers && groupState !== null) {
+                fields.push({name: "group_state", value: groupState});
+            }
+            CirebonwebForm.Fetch(currentPostUrl, fields, "POST", {
                 before_call: function () {
                     $btnSubmit.attr("disabled", true).html('<span class="spinner-border spinner-border-sm mr-1"></span> Loading...');
                 },

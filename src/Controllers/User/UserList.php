@@ -9,6 +9,11 @@ use Cirebonweb\Models\UserModel;
 use Cirebonweb\Models\UserProfilModel;
 use Cirebonweb\Controllers\Traits\CrudTrait;
 use Cirebonweb\Libraries\UserGroupDelegation;
+use Cirebonweb\Libraries\CrbAksesResolver;
+use Cirebonweb\Libraries\UserAudit;
+use CodeIgniter\Shield\Models\GroupModel;
+use CodeIgniter\Shield\Models\PermissionModel;
+use CodeIgniter\Shield\Models\UserIdentityModel;
 
 class UserList extends BaseController
 {
@@ -216,6 +221,7 @@ class UserList extends BaseController
                 'id' => (int) $target->id,
                 'username' => $target->username,
                 'groups' => $target->getGroups(),
+                'group_state' => $this->groupState((int) $target->id, $target->getGroups()),
                 'group_options' => $options,
                 'can_edit_group' => true,
             ]);
@@ -523,12 +529,21 @@ class UserList extends BaseController
         return $policy->targetAllowed($actor, $target, $options) ? $options : [];
     }
 
+    private function groupState(int $id, array $groups): string
+    {
+        sort($groups, SORT_STRING);
+
+        return hash('sha256', json_encode([$id, $groups], JSON_THROW_ON_ERROR));
+    }
+
     private function updateDelegatedGroups(): \CodeIgniter\HTTP\ResponseInterface
     {
         $id = filter_var($this->request->getPost('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $groups = $this->request->getPost('group');
+        $state = $this->request->getPost('group_state');
         if ($id === false || ! is_array($groups)
-            || array_diff(array_keys($this->request->getPost()), ['id', 'group', csrf_token()]) !== []) {
+            || ! is_string($state) || ! preg_match('/\A[0-9a-f]{64}\z/', $state)
+            || array_diff(array_keys($this->request->getPost()), ['id', 'group', 'group_state', csrf_token()]) !== []) {
             return $this->json(false, 'Data tidak valid', null, 400);
         }
         if (! crb_access_action('vendor.user-list', 'kelola', 'users.edit') || $this->db->DBDriver !== 'MySQLi') {
@@ -542,34 +557,80 @@ class UserList extends BaseController
         }
         $committed = false;
         try {
-            $tables = setting('Auth.tables');
-            foreach (['users', 'groups_users', 'permissions_users'] as $key) {
+            $actorId = (int) auth()->id();
+            $auth = config('Auth');
+            $tables = $auth->tables;
+            $provider = auth()->getProvider();
+            foreach (['users' => $provider, 'groups_users' => model(GroupModel::class),
+                'permissions_users' => model(PermissionModel::class), 'identities' => model(UserIdentityModel::class)] as $key => $model) {
+                if ($model->db !== $db || $model->table !== $tables[$key]) {
+                    throw new \RuntimeException('Shield must share the mutation connection and tables.');
+                }
+            }
+            foreach (['users', 'groups_users', 'permissions_users', 'identities'] as $key) {
+                if (! preg_match('/\A[A-Za-z0-9_]+\z/', $db->prefixTable($tables[$key]))) {
+                    throw new \RuntimeException('Unsupported Shield table name.');
+                }
+            }
+            // Locking reads must precede the first consistent read of user/grant state.
+            $users = $db->protectIdentifiers($tables['users'], true);
+            $locked = $db->query("SELECT id FROM {$users} WHERE id IN (?, ?) ORDER BY id FOR UPDATE", [$actorId, $id]);
+            if ($locked === false) {
+                throw new \RuntimeException('Could not lock user rows.');
+            }
+            if ($locked->getNumRows() !== 2) {
+                return $this->json(false, 'Forbidden', null, 403);
+            }
+            foreach (['users', 'groups_users', 'permissions_users', 'identities'] as $key) {
+                // Acquire a metadata lock before checking the engine (also protects against concurrent DDL).
+                if (! $db->table($tables[$key])->select('id')->where('1 = 0', null, false)->get()) {
+                    throw new \RuntimeException('Shield table unavailable.');
+                }
                 $engine = $db->query('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
-                    [$db->getPrefix() . $tables[$key]])->getRowArray();
+                    [$db->prefixTable($tables[$key])])->getRowArray();
                 if (strtolower($engine['ENGINE'] ?? '') !== 'innodb') {
                     throw new \RuntimeException('Transactional Shield tables required.');
                 }
             }
-            $users = $db->protectIdentifiers($tables['users'], true);
-            $db->query("SELECT id FROM {$users} WHERE id IN (?, ?) ORDER BY id FOR UPDATE", [(int) auth()->id(), $id]);
-            $provider = auth()->getProvider();
-            $actor = $provider->findById((int) auth()->id());
+            $actor = $provider->findById($actorId);
             $target = $provider->findById($id);
             $policy = new UserGroupDelegation();
             if ($actor === null || $target === null || $actor->active !== true || $actor->isBanned() || ! $actor->isActivated()
-                || ! $actor->can('users.edit') || $actor->getGroups() !== crb_access_actor()?->getGroups()) {
+                || ! $actor->can('users.edit')) {
+                return $this->json(false, 'Forbidden', null, 403);
+            }
+            $level = (new CrbAksesResolver())->resolve(get_object_vars(config('CrbAkses')), 'vendor.user-list',
+                static fn () => setting('AuthGroups.groups'), static fn () => $actor->inGroup(...));
+            if ($level < CrbAksesResolver::KELOLA) {
                 return $this->json(false, 'Forbidden', null, 403);
             }
             $options = $policy->options($actor);
             if (! $policy->targetAllowed($actor, $target, $options) || ! $policy->groupList($groups, $options)) {
                 return $this->json(false, 'Forbidden', null, 403);
             }
-            $this->terapkanGrup($target, $groups);
-            $stored = $db->table($tables['groups_users'])->where('user_id', $id)->orderBy('group')->get()->getResultArray();
+            $before = $target->getGroups();
+            if (! hash_equals($this->groupState($id, $before), $state)) {
+                return $this->json(false, 'Group sudah berubah; muat ulang data.', null, 409);
+            }
+            $audit = UserAudit::enabled() ? new UserAudit($db) : null;
+            $audit?->assertReady($tables['users']);
             $expected = $groups;
-            sort($expected);
-            if (! $db->transStatus() || array_column($stored, 'group') !== $expected || ! $db->transCommit()) {
+            sort($expected, SORT_STRING);
+            sort($before, SORT_STRING);
+            if ($before === $expected) {
+                return $this->json(true, lang('App.update-success'));
+            }
+            // Do not call the legacy override hook inside the audited v2 writer.
+            $target->syncGroups(...$groups);
+            $stored = array_column($db->table($tables['groups_users'])->select('group')->where('user_id', $id)
+                ->get()->getResultArray(), 'group');
+            sort($stored, SORT_STRING);
+            if (! $db->transStatus() || $stored !== $expected) {
                 throw new \RuntimeException('Group transaction could not be verified.');
+            }
+            $audit?->appendGroupChange($actor, $target, $before, $stored, setting('AuthGroups.groups'));
+            if (! $db->transStatus() || ! $db->transCommit()) {
+                throw new \RuntimeException('Group transaction could not be committed.');
             }
             $committed = true;
         } catch (\Throwable $error) {
@@ -582,7 +643,11 @@ class UserList extends BaseController
             }
         }
 
-        cache()->delete('statistik_user_list');
+        try {
+            cache()->delete('statistik_user_list');
+        } catch (\Throwable) {
+            log_message('error', 'User List: cache invalidation failed after group commit.');
+        }
 
         return $this->json(true, lang('App.update-success'));
     }
