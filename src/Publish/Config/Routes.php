@@ -7,6 +7,7 @@ use CodeIgniter\Router\RouteCollection;
  */
 
 $crb = service('cirebonweb');
+$routes->setAutoRoute(false);
 
 $routes->get('/', 'Home::index', ['filter' => 'crbAkses:home.dashboard']);
 

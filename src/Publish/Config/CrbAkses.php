@@ -6,6 +6,11 @@ use CodeIgniter\Config\BaseConfig;
 
 class CrbAkses extends BaseConfig
 {
+    public int $accessVersion = 1;
+    public array $global = [];
+    public array $globalExcept = [];
+    public array $userGroupDelegation = [];
+
     /**
      * Kebijakan akses per modul.
      *
@@ -23,10 +28,10 @@ class CrbAkses extends BaseConfig
         'dropdown'                => 'session',
         'vendor.user-list'        => ['superadmin', 'developer'],
         'vendor.user-login'       => ['superadmin', 'admin', 'developer'],
-        'vendor.statistik'        => 'session',
-        'vendor.setting-umum'     => 'session',
-        'vendor.setting-cache'    => 'session',
+        'vendor.statistik'        => ['superadmin'],
+        'vendor.setting-umum'     => ['superadmin'],
+        'vendor.setting-cache'    => ['superadmin'],
         'vendor.setting-optimasi' => ['superadmin', 'admin', 'developer'],
-        'vendor.log-email'        => 'session',
+        'vendor.log-email'        => ['superadmin'],
     ];
 }

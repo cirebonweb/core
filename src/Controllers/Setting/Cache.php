@@ -16,7 +16,7 @@ class Cache extends Controller
                 continue;
             }
 
-            $data = @unserialize((string) file_get_contents($file));
+            $data = @unserialize((string) file_get_contents($file), ['allowed_classes' => false]);
 
             if (! is_array($data) || ! isset($data['time'], $data['ttl'])) {
                 continue;
@@ -50,7 +50,7 @@ class Cache extends Controller
         foreach ($files as $file) {
             if (is_file($file)) {
                 $raw = file_get_contents($file);
-                $cacheData = @unserialize($raw);
+                $cacheData = @unserialize($raw, ['allowed_classes' => false]);
 
                 if (is_array($cacheData) && isset($cacheData['time'], $cacheData['ttl'])) {
                     $timeCreated = date('d.m.Y → H:i:s', $cacheData['time']);
@@ -158,15 +158,16 @@ class Cache extends Controller
             if (!is_file($file)) continue;
 
             $raw = file_get_contents($file);
-            $cacheData = @unserialize($raw);
+            $cacheData = @unserialize($raw, ['allowed_classes' => false]);
 
             if (is_array($cacheData) && isset($cacheData['time'], $cacheData['ttl'])) {
                 $ttl = $cacheData['ttl'];
                 $expireTimestamp = $cacheData['time'] + $ttl;
 
                 if ($ttl !== 0 && $expireTimestamp < time()) {
-                    unlink($file);
-                    $deleted++;
+                      if (unlink($file)) {
+                          $deleted++;
+                      }
                 }
             }
         }

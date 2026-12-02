@@ -184,7 +184,7 @@
                     </div>
 
                     <div class="modal-footer">
-                        <button type="submit" id="btnSubmit" class="btn btn-primary mr-1 float-right" <?= crb_access_version() === 1 ? '' : 'disabled' ?>>Simpan</button>
+                        <button type="submit" id="btnSubmit" class="btn btn-primary mr-1 float-right" <?= crb_access_action('vendor.user-list', 'kelola', crb_access_version() === 1 ? null : 'users.edit') ? '' : 'disabled' ?>>Simpan</button>
                         <button type="button" id="btnClose" class="btn btn-danger float-right" data-dismiss="modal">Batal</button>
                     </div>
                 </div>

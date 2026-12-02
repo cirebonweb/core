@@ -8,6 +8,7 @@ use CodeIgniter\Database\BaseBuilder;
 use Cirebonweb\Models\UserModel;
 use Cirebonweb\Models\UserProfilModel;
 use Cirebonweb\Controllers\Traits\CrudTrait;
+use Cirebonweb\Libraries\UserGroupDelegation;
 
 class UserList extends BaseController
 {
@@ -173,13 +174,7 @@ class UserList extends BaseController
      */
     protected function terapkanGrup($target, array $groups): void
     {
-        foreach ($target->getGroups() as $existingGroup) {
-            $target->removeGroup($existingGroup);
-        }
-
-        foreach ($groups as $group) {
-            $target->addGroup($group);
-        }
+        $target->syncGroups(...$groups);
     }
 
     public function initController(\CodeIgniter\HTTP\RequestInterface $request, \CodeIgniter\HTTP\ResponseInterface $response, \Psr\Log\LoggerInterface $logger)
@@ -209,13 +204,28 @@ class UserList extends BaseController
             return $this->json(false, 'ID tidak valid', null, 400);
         }
 
+        $users = auth()->getProvider();
+        $target = $users->findById((int) $id);
+        if (crb_access_version() !== 1) {
+            $options = $target === null ? [] : $this->delegatedOptions($target);
+            if ($options === []) {
+                return $this->json(false, 'Forbidden', null, 403);
+            }
+
+            return $this->json(true, null, [
+                'id' => (int) $target->id,
+                'username' => $target->username,
+                'groups' => $target->getGroups(),
+                'group_options' => $options,
+                'can_edit_group' => true,
+            ]);
+        }
+
         $data = $this->crudModel()->getIdCustom($id);
         if (! $data) {
             return $this->json(false, 'Data tidak ditemukan', null, 404);
         }
 
-        $users   = auth()->getProvider();
-        $target  = $users->findById((int) $id);
         $allowed = $this->opsiGrupYangBolehDitetapkan();
         $groups  = $target !== null ? $this->grupTargetSaatIni($target) : array_values(array_filter(array_map('trim', explode(',', (string) ($data->group ?? '')))));
         $groupsConfig = config('AuthGroups')->groups ?? [];
@@ -233,12 +243,12 @@ class UserList extends BaseController
             }
         }
 
-        $data->group          = implode(', ', $labels);
-        $data->groups         = $groups;
-        $data->group_options  = $displayOptions;
-        $data->can_edit_group = $canEdit;
-
-        return $this->json(true, null, $data);
+        return $this->json(true, null, [
+            'id' => $data->id, 'username' => $data->username, 'active' => $data->active,
+            'secret' => $data->secret, // Legacy response key; email_password identity only.
+            'group' => implode(', ', $labels), 'groups' => $groups,
+            'group_options' => $displayOptions, 'can_edit_group' => $canEdit,
+        ]);
     }
 
     protected function filterTabel(BaseBuilder $builder): BaseBuilder
@@ -265,8 +275,11 @@ class UserList extends BaseController
         $aksi .= '<a href="' . base_url('profil/?id=') . urlencode($idUser) . '" class="btn btn-sm btn-success" role="button">profil</a></div>';
         if (crb_access_version() !== 1) {
             $statusDropdown = str_replace(' onchange="updateStatus(this, ' . $row->id . ')"', ' disabled', $statusDropdown);
-            $aksi = '<button type="button" class="btn btn-sm btn-dark" disabled>edit</button>';
-            if ((int) auth()->id() === (int) $row->id || aksesModul('profil.lintas', 'lihat')) {
+            $target = crb_access_action('vendor.user-list', 'kelola', 'users.edit') ? auth()->getProvider()->findById((int) $row->id) : null;
+            $aksi = $target !== null && $this->delegatedOptions($target) !== []
+                ? '<button type="button" class="btn btn-sm btn-dark" onclick="simpan(' . (int) $row->id . ')">Ubah grup</button>'
+                : '<button type="button" class="btn btn-sm btn-dark" disabled>edit</button>';
+            if (aksesModul('profil', 'lihat') && ((int) auth()->id() === (int) $row->id || aksesModul('profil.lintas', 'lihat'))) {
                 $aksi .= '<a href="' . base_url('profil/?id=') . urlencode($idUser) . '" class="btn btn-sm btn-success">profil</a>';
             }
         }
@@ -465,7 +478,7 @@ class UserList extends BaseController
     public function updateGrup()
     {
         if (crb_access_version() !== 1) {
-            return $this->json(false, 'Forbidden', null, 403);
+            return $this->updateDelegatedGroups();
         }
         if (($res = $this->ajax()) !== null) return $res;
 
@@ -495,6 +508,83 @@ class UserList extends BaseController
             log_message('critical', __METHOD__ . ': ' . $e->getMessage());
             return $this->json(false, 'Gagal memperbarui hak akses: ' . $e->getMessage());
         }
+    }
+
+    private function delegatedOptions(User $target): array
+    {
+        $actor = crb_access_actor();
+        if ($actor === null || ! crb_access_action('vendor.user-list', 'kelola', 'users.edit')) {
+            return [];
+        }
+
+        $policy = new UserGroupDelegation();
+        $options = $policy->options($actor);
+
+        return $policy->targetAllowed($actor, $target, $options) ? $options : [];
+    }
+
+    private function updateDelegatedGroups(): \CodeIgniter\HTTP\ResponseInterface
+    {
+        $id = filter_var($this->request->getPost('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $groups = $this->request->getPost('group');
+        if ($id === false || ! is_array($groups)
+            || array_diff(array_keys($this->request->getPost()), ['id', 'group', csrf_token()]) !== []) {
+            return $this->json(false, 'Data tidak valid', null, 400);
+        }
+        if (! crb_access_action('vendor.user-list', 'kelola', 'users.edit') || $this->db->DBDriver !== 'MySQLi') {
+            return $this->json(false, 'Forbidden', null, 403);
+        }
+
+        // One lock order for all CORE v2 writers. Protected cohorts are never changed.
+        $db = $this->db;
+        if ($db !== db_connect() || $db->transDepth !== 0 || ! $db->transBegin()) {
+            return $this->json(false, 'Transaksi gagal', null, 500);
+        }
+        $committed = false;
+        try {
+            $tables = setting('Auth.tables');
+            foreach (['users', 'groups_users', 'permissions_users'] as $key) {
+                $engine = $db->query('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
+                    [$db->getPrefix() . $tables[$key]])->getRowArray();
+                if (strtolower($engine['ENGINE'] ?? '') !== 'innodb') {
+                    throw new \RuntimeException('Transactional Shield tables required.');
+                }
+            }
+            $users = $db->protectIdentifiers($tables['users'], true);
+            $db->query("SELECT id FROM {$users} WHERE id IN (?, ?) ORDER BY id FOR UPDATE", [(int) auth()->id(), $id]);
+            $provider = auth()->getProvider();
+            $actor = $provider->findById((int) auth()->id());
+            $target = $provider->findById($id);
+            $policy = new UserGroupDelegation();
+            if ($actor === null || $target === null || $actor->active !== true || $actor->isBanned() || ! $actor->isActivated()
+                || ! $actor->can('users.edit') || $actor->getGroups() !== crb_access_actor()?->getGroups()) {
+                return $this->json(false, 'Forbidden', null, 403);
+            }
+            $options = $policy->options($actor);
+            if (! $policy->targetAllowed($actor, $target, $options) || ! $policy->groupList($groups, $options)) {
+                return $this->json(false, 'Forbidden', null, 403);
+            }
+            $this->terapkanGrup($target, $groups);
+            $stored = $db->table($tables['groups_users'])->where('user_id', $id)->orderBy('group')->get()->getResultArray();
+            $expected = $groups;
+            sort($expected);
+            if (! $db->transStatus() || array_column($stored, 'group') !== $expected || ! $db->transCommit()) {
+                throw new \RuntimeException('Group transaction could not be verified.');
+            }
+            $committed = true;
+        } catch (\Throwable $error) {
+            log_message('error', 'User List: group transaction failed ({type}:{line}).', ['type' => $error::class, 'line' => $error->getLine()]);
+
+            return $this->json(false, 'Transaksi gagal', null, 500);
+        } finally {
+            if (! $committed) {
+                $db->transRollback();
+            }
+        }
+
+        cache()->delete('statistik_user_list');
+
+        return $this->json(true, lang('App.update-success'));
     }
 
     public function updateStatus()

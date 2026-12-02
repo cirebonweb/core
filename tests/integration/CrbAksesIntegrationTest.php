@@ -98,6 +98,19 @@ final class CrbAksesIntegrationTest extends CIUnitTestCase
         aksesModul('missing');
     }
 
+    public function testLegacyActionChecksExplicitPermissionAndLevel(): void
+    {
+        $user = $this->actor();
+        $user->addGroup('reader')->addPermission('demo.export');
+        $this->sessionFor($user);
+        $this->policy(['allowed' => ['reader'], 'other' => ['editor']]);
+
+        self::assertTrue(crb_access_action('allowed', 'kelola', 'demo.export'));
+        self::assertFalse(crb_access_action('allowed', 'kelola', 'demo.missing'));
+        self::assertFalse(crb_access_action('allowed', 'invalid'));
+        self::assertFalse(crb_access_action('other', 'lihat', 'demo.export'));
+    }
+
     public function testLegacyInvalidGroupThrows(): void
     {
         $this->policy(['restricted' => [' ']]);

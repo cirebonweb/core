@@ -57,7 +57,7 @@ class Session extends BaseConfig
      * Session Regenerate Destroy
      * --------------------------------------------------------------------------
      */
-    public bool $regenerateDestroy = false;
+    public bool $regenerateDestroy = true;
 
     /**
      * --------------------------------------------------------------------------

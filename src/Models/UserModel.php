@@ -58,9 +58,9 @@ class UserModel extends Model
 	{
 		return $this
 			->select('users.id, users.username, users.active, aid.secret, COALESCE(agu.`group`, "") as `group`', false)
-			->join('auth_identities aid', 'aid.user_id = users.id')
+			->join('auth_identities aid', "aid.user_id = users.id AND aid.type = 'email_password'")
 			->join('(SELECT user_id, GROUP_CONCAT(DISTINCT `group` ORDER BY `group` SEPARATOR ", ") as `group` FROM auth_groups_users GROUP BY user_id) agu', 'agu.user_id = users.id', 'left')
-			->where('users.id', $id)
+			->where('users.id', $id)->orderBy('aid.id', 'ASC')
 			->first();
 	}
 
@@ -73,9 +73,9 @@ class UserModel extends Model
 	{
 		return $this
 			->select('users.username, aid.secret email, aid.last_used_at, aid.created_at, upf.id id_profil, upf.perusahaan, upf.whatsapp, upf.telegram, upf.alamat, upf.foto')
-			->join('auth_identities aid', 'aid.user_id = users.id')
+			->join('auth_identities aid', "aid.user_id = users.id AND aid.type = 'email_password'")
 			->join('user_profil upf', 'upf.user_id = users.id')
-			->where('users.id', $id)
+			->where('users.id', $id)->orderBy('aid.id', 'ASC')
 			->first();
 	}
 }

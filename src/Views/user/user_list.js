@@ -131,16 +131,18 @@ function simpan(id) {
 
             $modalTitle.text("Edit Data");
             $btnSubmit.text("Update");
-            currentPostUrl = CrbMenu.url("vendor.user-list", "update");
+            currentPostUrl = CrbMenu.url("vendor.user-list", canModifyUsers ? "update" : "update-grup");
 
             $formData.find("#id").val(data.id);
             $formData.find("#username").val(data.username);
             $formData.find("#email").val(data.secret);
             $formData.find("#password, #password_confirm").val("");
+            $formData.find("#username, #email, #password, #password_confirm").prop("disabled", !canModifyUsers);
             aturFieldGrup(!!data.can_edit_group, data.groups || data.group || "", data.group_options || []);
             $modalDiv.modal("show");
         });
     } else {
+        if (!canModifyUsers) return;
         $modalTitle.text("Tambah Data");
         $btnSubmit.text("Simpan");
         currentPostUrl = CrbMenu.url("vendor.user-list", "simpan");
@@ -174,7 +176,7 @@ function simpan(id) {
             }
         },
         submitHandler: function () {
-            if (typeof formCek !== 'undefined' && !formCek.isChanged()) return false;
+            if (canModifyUsers && typeof formCek !== 'undefined' && !formCek.isChanged()) return false;
 
             CirebonwebForm.Fetch(currentPostUrl, $formData.serializeArray(), "POST", {
                 before_call: function () {

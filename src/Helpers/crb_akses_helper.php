@@ -65,11 +65,13 @@ if (! function_exists('crb_access_action')) {
     /** UI and explicit controller checks; backend route guards remain mandatory. */
     function crb_access_action(string $module, string $level, ?string $permission = null): bool
     {
-        if (crb_access_version() === 1) {
-            return aksesModul($module);
+        if (! in_array($level, ['lihat', 'kelola'], true) || ($permission !== null && trim($permission) === '')) {
+            return false;
         }
 
-        return aksesModul($module, $level)
+        $allowed = crb_access_version() === 1 ? aksesModul($module) : aksesModul($module, $level);
+
+        return $allowed
             && ($permission === null || (crb_access_actor()?->can($permission) ?? false));
     }
 }
@@ -127,7 +129,7 @@ if (! function_exists('crb_group_label')) {
      */
     function crb_group_label(string $group): string
     {
-        $groups = config('AuthGroups')->groups ?? [];
+        $groups = setting('AuthGroups.groups');
         $title  = is_array($groups) ? ($groups[$group]['title'] ?? null) : null;
 
         return is_string($title) && trim($title) !== '' ? $title : $group;

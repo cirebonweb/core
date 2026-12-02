@@ -45,9 +45,10 @@ class CrbAkses implements FilterInterface
             || str_contains(strtolower($request->getHeaderLine('Accept')), 'json');
         if (crb_access_version() !== 2 || ! is_array($arguments) || ! array_is_list($arguments)
             || count($arguments) < 2 || count($arguments) > 4
-            || ! is_string($arguments[0]) || ! in_array($arguments[1], ['lihat', 'kelola'], true)
+            || ! is_string($arguments[0]) || trim($arguments[0]) === '' || ! in_array($arguments[1], ['lihat', 'kelola'], true)
             || (isset($arguments[2]) && ! in_array($arguments[2], ['session', 'api'], true))
-            || (isset($arguments[3]) && (! is_string($arguments[3]) || trim($arguments[3]) === ''))) {
+            || (count($arguments) >= 3 && $arguments[2] === null)
+            || (count($arguments) === 4 && (! is_string($arguments[3]) || trim($arguments[3]) === ''))) {
             log_message('error', 'CrbAkses: filter v2 memerlukan modul, level dan opsi yang valid.');
 
             return $this->denied(403, $api);
@@ -84,6 +85,6 @@ class CrbAkses implements FilterInterface
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
     {
-        return crb_access_version() === 2 ? $response->noCache() : $response;
+        return $response->noCache();
     }
 }
