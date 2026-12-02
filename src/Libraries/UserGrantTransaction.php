@@ -47,6 +47,15 @@ final class UserGrantTransaction
                     return 403;
                 }
             }
+            // Account locks are already held. Do not acquire a SID lock here:
+            // an HTTP caller must already have passed its session guard.
+            if (AuthEpoch::enabled() && ! is_cli()) {
+                $session = auth()->getAuthenticator();
+                if (! $session instanceof EpochSession || session_status() !== PHP_SESSION_ACTIVE
+                    || ! $session->matches($actorId, true)) {
+                    return 403;
+                }
+            }
             foreach (['users', 'groups_users', 'permissions_users', 'identities'] as $key) {
                 if (! $db->table($tables[$key])->select('id')->where('1 = 0', null, false)->get()) {
                     throw new RuntimeException('Shield table unavailable.');
@@ -85,7 +94,7 @@ final class UserGrantTransaction
             static fn () => setting('AuthGroups.groups'), static fn () => $user->inGroup(...));
     }
 
-    private static function eligible(mixed $user): bool
+    public static function eligible(mixed $user): bool
     {
         return $user instanceof User && $user::class === User::class && $user->active === true
             && ! $user->isBanned() && $user->isActivated();

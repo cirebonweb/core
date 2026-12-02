@@ -26,9 +26,16 @@ use CodeIgniter\Shield\Authentication\Passwords\NothingPersonalValidator;
 use CodeIgniter\Shield\Authentication\Passwords\PwnedValidator;
 use CodeIgniter\Shield\Authentication\Passwords\ValidatorInterface;
 use CodeIgniter\Shield\Models\UserModel;
+use Cirebonweb\Libraries\AuthEpoch;
 
 class Auth extends ShieldAuth
 {
+    public function __construct()
+    {
+        parent::__construct();
+        AuthEpoch::configure($this);
+    }
+
     /*
      * ////////////////////////////////////////////////////////////////////
      * AUTHENTICATION

@@ -39,6 +39,7 @@ class Filters extends BaseFilters
         'session'       => SessionAuth::class,
         'group'         => GroupFilter::class,
         'crbAkses'      => CrbAkses::class,
+        'crbAuthEpoch'  => \Cirebonweb\Filters\AuthEpochGuard::class,
     ];
 
     /**
@@ -48,9 +49,11 @@ class Filters extends BaseFilters
      */
     public array $required = [
         'before' => [
+            'crbAuthEpoch',
             'forcehttps', // Force Global Secure Requests
         ],
         'after' => [
+            'crbAuthEpoch',
             'performance', // Performance Metrics
         ],
     ];

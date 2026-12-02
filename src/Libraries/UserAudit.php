@@ -41,7 +41,7 @@ final class UserAudit
     public static function allowsUncoveredWriter(): bool
     {
         try {
-            return ! self::enabled();
+            return ! AuthEpoch::enabled() && ! self::enabled();
         } catch (RuntimeException) {
             return false;
         }
