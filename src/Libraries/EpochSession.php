@@ -8,6 +8,8 @@ use CodeIgniter\Shield\Authentication\Actions\ActionInterface;
 use CodeIgniter\Shield\Authentication\Authenticators\Session;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Entities\UserIdentity;
+use CodeIgniter\Shield\Models\UserIdentityModel;
+use CodeIgniter\Shield\Models\UserModel;
 use CodeIgniter\Shield\Result;
 use RuntimeException;
 use Throwable;
@@ -18,6 +20,13 @@ final class EpochSession extends Session
     private const KEY = 'crb_epoch_v1';
     private bool $attempting = false;
     private ?array $evidence = null;
+
+    public function assertNativeModels(UserModel $provider): void
+    {
+        if ($this->provider !== $provider || $this->userIdentityModel !== model(UserIdentityModel::class)) {
+            throw new RuntimeException('CORE auth epoch model instances changed after Shield initialization.');
+        }
+    }
 
     private static function denied(): Result
     {
@@ -31,6 +40,7 @@ final class EpochSession extends Session
         }
         try {
             AuthEpoch::connection($this->provider);
+            $this->assertNativeModels($this->provider);
             if ($this->getUser() !== null) {
                 return self::denied();
             }
@@ -81,7 +91,12 @@ final class EpochSession extends Session
         try {
             $users = AuthEpoch::table($db, config('Auth')->tables['users']);
             $lock = $db->query("SELECT id FROM {$users} WHERE id = ? FOR UPDATE", [$id]);
-            if ($lock === false || $lock->getNumRows() !== 1 || ($epoch = AuthEpoch::read($db, $id, true)) === null) {
+            if ($lock === false || $lock->getNumRows() !== 1) {
+                return self::denied();
+            }
+            AuthEpoch::assertTransactional($db);
+            if (($epoch = AuthEpoch::read($db, $id, true)) === null) {
+                service('passwords')->verify($credentials['password'], config('Auth')->dummyPasswordHash);
                 return self::denied();
             }
             $result = parent::check($credentials);

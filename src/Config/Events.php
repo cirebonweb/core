@@ -9,6 +9,8 @@ use Cirebonweb\Libraries\AuthLoginsLastIdLibrari;
 use Cirebonweb\Libraries\AuthRememberLastIdLibrari;
 use Cirebonweb\Libraries\AuthSesiLibrari;
 
+Events::on('pre_system', [\Cirebonweb\Filters\AuthEpochGuard::class, 'assertRequired']);
+
 Events::on('DBQuery', static function (Query $query): void {
     if (! $query->isWriteType()) {
         return;
