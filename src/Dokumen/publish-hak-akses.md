@@ -29,3 +29,24 @@ koneksi default bersama. Writer eksternal harus mengikuti disiplin locking
 yang sama atau tidak berjalan bersamaan; tidak ada jaminan terhadap penulis
 langsung di luar kontrak. Status, pembuatan akun dan perubahan kredensial
 admin lintas akun tidak dibuka oleh kontrak v2 ini.
+
+Audit opt-in (`userAuditEnabled = true`) hanya didukung untuk v2. Omit
+properti pada config lama atau gunakan `false` untuk opt-out; nilai explicit
+invalid tidak memberi izin writer. DDL `user_log` tetap additive pada migrasi
+MySQLi, termasuk saat opt-out; rollback deployment mempertahankan ledger.
+Saat opt-in, jangan daftarkan Shield register, magic link atau auth actions;
+gunakan `only => ['login', 'logout']` pada `Auth::routes()`. Jangan panggil
+writer Shield CLI, job/import, hook atau override APP di luar kontrak. Kontrol
+tersebut tanggung jawab deployment (akses shell, role DB, route dan scheduler),
+bukan jaminan CORE atas direct SQL. Jalur profil CORE yang belum diaudit
+ditutup; pencatatan grant bukan audit sesi atau audit akun lengkap.
+
+`UserGrantAdministration::replace()` adalah command internal C2A, bukan
+endpoint. Jangan menghubungkannya ke route/override sebelum hasil evaluasi dan
+policy domain APP disetujui. Gunakan actor dari konteks autentikasi tepercaya.
+Writer v2 tidak memanggil hook legacy `terapkanGrup`; ekstensi wajib masuk
+melalui guard dan transaksi yang sama. Policy APP harus murni/read-only dan
+memeriksa scope target, komposisi awal/akhir, review transfer dan efek grant di
+luar Shield, termasuk hak administratif/transitif APP. Perubahan kebijakan
+Settings/config tidak diserialisasi oleh lock user; hentikan writer saat
+melakukan perubahan kebijakan. Model/entity Shield custom ditolak.

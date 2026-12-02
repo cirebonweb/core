@@ -32,7 +32,8 @@ final class UserLogRepository
         )->where('user_id', $userId);
         foreach ($filters as $key => $value) {
             match ($key) {
-                'action' => $value === UserAudit::GROUP_CHANGED ? $builder->where('action', $value) : throw new InvalidArgumentException('Invalid audit action.'),
+                'action' => in_array($value, [UserAudit::GROUP_CHANGED, UserAudit::PERMISSION_CHANGED, UserAudit::GRANTS_CHANGED], true)
+                    ? $builder->where('action', $value) : throw new InvalidArgumentException('Invalid audit action.'),
                 'actor_user_id' => UserAudit::validUserId($value) ? $builder->where('actor_user_id', $value) : throw new InvalidArgumentException('Invalid audit actor.'),
                 'from' => $builder->where('created_at >=', self::time($value)),
                 'until' => $builder->where('created_at <', self::time($value)),

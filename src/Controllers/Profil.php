@@ -79,7 +79,7 @@ class Profil extends BaseController
             'user'      => $user,
             'foto'      => $foto,
             'tabPane'   => $tabPane,
-            'canEditProfile' => $this->canManageProfile((int) $userId),
+            'canEditProfile' => \Cirebonweb\Libraries\UserAudit::allowsUncoveredWriter() && $this->canManageProfile((int) $userId),
         ];
 
         // Hook APP: tambahkan data lain untuk halaman profil.
@@ -222,6 +222,9 @@ class Profil extends BaseController
 
     public function updateFoto()
     {
+        if (! \Cirebonweb\Libraries\UserAudit::allowsUncoveredWriter()) {
+            return $this->response->setStatusCode(403)->setJSON(['success' => false, 'messages' => 'Forbidden']);
+        }
         $idUser   = filter_var($this->request->getPost('id_user'), FILTER_VALIDATE_INT);
         $idProfil = filter_var($this->request->getPost('id_profil'), FILTER_VALIDATE_INT);
 
@@ -310,6 +313,9 @@ class Profil extends BaseController
 
     public function updateAkun()
     {
+        if (! \Cirebonweb\Libraries\UserAudit::allowsUncoveredWriter()) {
+            return $this->response->setStatusCode(403)->setJSON(['success' => false, 'messages' => 'Forbidden']);
+        }
         $response = [];
         $idUser   = filter_var($this->request->getPost('id_user'), FILTER_VALIDATE_INT);
 
@@ -375,6 +381,9 @@ class Profil extends BaseController
 
     public function updateInfo()
     {
+        if (! \Cirebonweb\Libraries\UserAudit::allowsUncoveredWriter()) {
+            return $this->response->setStatusCode(403)->setJSON(['success' => false, 'messages' => 'Forbidden']);
+        }
         $response = [];
         $idUser   = filter_var($this->request->getPost('user_id'), FILTER_VALIDATE_INT);
         $idProfil = filter_var($this->request->getPost('profil_id'), FILTER_VALIDATE_INT);

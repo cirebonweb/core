@@ -14,6 +14,8 @@ use RuntimeException;
 final class UserAudit
 {
     public const GROUP_CHANGED = 'groups.changed';
+    public const PERMISSION_CHANGED = 'permissions.changed';
+    public const GRANTS_CHANGED = 'grants.changed';
     public const TABLE = 'user_log';
     private bool $ready = false;
 
@@ -23,12 +25,26 @@ final class UserAudit
 
     public static function enabled(): bool
     {
-        $enabled = config('CrbAkses')->userAuditEnabled ?? false;
-        if (! is_bool($enabled)) {
+        $config = config('CrbAkses');
+        if ($config === null || ! property_exists($config, 'userAuditEnabled')) {
+            return false;
+        }
+        $enabled = get_object_vars($config)['userAuditEnabled'] ?? null;
+        if (! is_bool($enabled) || ($enabled && ($config->accessVersion ?? null) !== 2)) {
             throw new RuntimeException('Invalid user audit configuration.');
         }
 
         return $enabled;
+    }
+
+    /** Unsupported account writers are allowed only in explicit/compatible opt-out. */
+    public static function allowsUncoveredWriter(): bool
+    {
+        try {
+            return ! self::enabled();
+        } catch (RuntimeException) {
+            return false;
+        }
     }
 
     /** Hold metadata lock until commit; reject missing/incompatible storage before the mutation. */
@@ -95,19 +111,41 @@ final class UserAudit
     /** C1 accepts only authenticated user actors and persisted group keys. Never pass raw request data. */
     public function appendGroupChange(User $actor, User $target, array $before, array $after, array $registered): void
     {
+        $this->append($actor, $target, self::GROUP_CHANGED, self::groupPayload($before, $registered), self::groupPayload($after, $registered));
+    }
+
+    public function appendGrantChange(User $actor, User $target, array $oldGroups, array $newGroups, array $oldDirect, array $newDirect): void
+    {
+        $groups = setting('AuthGroups.groups');
+        $permissions = setting('AuthGroups.permissions');
+        if ($oldDirect === $newDirect) {
+            $this->appendGroupChange($actor, $target, $oldGroups, $newGroups, $groups);
+            return;
+        }
+        $before = ['permissions' => self::identifiers($oldDirect, $permissions)];
+        $after = ['permissions' => self::identifiers($newDirect, $permissions)];
+        $action = self::PERMISSION_CHANGED;
+        if ($oldGroups !== $newGroups) {
+            $action = self::GRANTS_CHANGED;
+            $before['groups'] = self::identifiers($oldGroups, $groups);
+            $after['groups'] = self::identifiers($newGroups, $groups);
+        }
+        $this->append($actor, $target, $action, self::encode($before), self::encode($after));
+    }
+
+    private function append(User $actor, User $target, string $action, string $before, string $after): void
+    {
         $this->assertTransaction();
         if (! $this->ready) {
             throw new RuntimeException('User audit schema was not checked.');
         }
         $this->ready = false;
-        $before = self::groupPayload($before, $registered);
-        $after = self::groupPayload($after, $registered);
         if ($before === $after || ! self::validUserId($actor->id) || ! self::validUserId($target->id) || (int) $actor->id === (int) $target->id) {
             throw new InvalidArgumentException('Invalid group audit event.');
         }
         if (! $this->db->table(self::TABLE)->insert([
             'user_id' => $target->id, 'actor_user_id' => $actor->id, 'actor_type' => 'user',
-            'action' => self::GROUP_CHANGED, 'payload_version' => 1,
+            'action' => $action, 'payload_version' => 1,
             'created_at' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u'),
             'before_data' => $before, 'after_data' => $after,
         ])) {
@@ -116,6 +154,11 @@ final class UserAudit
     }
 
     public static function groupPayload(array $groups, array $registered): string
+    {
+        return self::encode(['groups' => self::identifiers($groups, $registered)]);
+    }
+
+    public static function identifiers(array $groups, array $registered): array
     {
         if (! array_is_list($groups) || count($groups) > 64) {
             throw new InvalidArgumentException('Invalid audit group list.');
@@ -130,8 +173,13 @@ final class UserAudit
             throw new InvalidArgumentException('Duplicate audit group identifier.');
         }
         sort($groups, SORT_STRING);
-        $json = json_encode(['groups' => $groups], JSON_THROW_ON_ERROR);
-        if (strlen($json) > 4096) {
+        return $groups;
+    }
+
+    private static function encode(array $payload): string
+    {
+        $json = json_encode($payload, JSON_THROW_ON_ERROR);
+        if (strlen($json) > (count($payload) === 1 ? 4096 : 8192)) {
             throw new InvalidArgumentException('Audit payload too large.');
         }
 

@@ -17,6 +17,9 @@ class MagicLink extends ShieldMagicLink
 {
     public function loginAction()
     {
+        if (! \Cirebonweb\Libraries\UserAudit::allowsUncoveredWriter()) {
+            return redirect()->route('login');
+        }
         if (! setting('Auth.allowMagicLinkLogins')) {
             return redirect()->route('login')->with('error', lang('Auth.magicLinkDisabled'));
         }

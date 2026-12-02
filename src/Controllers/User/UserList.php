@@ -9,11 +9,8 @@ use Cirebonweb\Models\UserModel;
 use Cirebonweb\Models\UserProfilModel;
 use Cirebonweb\Controllers\Traits\CrudTrait;
 use Cirebonweb\Libraries\UserGroupDelegation;
-use Cirebonweb\Libraries\CrbAksesResolver;
+use Cirebonweb\Libraries\UserGrantTransaction;
 use Cirebonweb\Libraries\UserAudit;
-use CodeIgniter\Shield\Models\GroupModel;
-use CodeIgniter\Shield\Models\PermissionModel;
-use CodeIgniter\Shield\Models\UserIdentityModel;
 
 class UserList extends BaseController
 {
@@ -313,7 +310,7 @@ class UserList extends BaseController
 
     public function simpan()
     {
-        if (crb_access_version() !== 1) {
+        if (! UserAudit::allowsUncoveredWriter() || crb_access_version() !== 1) {
             return $this->json(false, 'Forbidden', null, 403);
         }
         if (($res = $this->ajax()) !== null) return $res;
@@ -404,7 +401,7 @@ class UserList extends BaseController
 
     public function update()
     {
-        if (crb_access_version() !== 1) {
+        if (! UserAudit::allowsUncoveredWriter() || crb_access_version() !== 1) {
             return $this->json(false, 'Forbidden', null, 403);
         }
         if (($res = $this->ajax()) !== null) return $res;
@@ -483,8 +480,11 @@ class UserList extends BaseController
 
     public function updateGrup()
     {
-        if (crb_access_version() !== 1) {
+        if (crb_access_version() === 2) {
             return $this->updateDelegatedGroups();
+        }
+        if (! UserAudit::allowsUncoveredWriter() || crb_access_version() !== 1) {
+            return $this->json(false, 'Forbidden', null, 403);
         }
         if (($res = $this->ajax()) !== null) return $res;
 
@@ -519,6 +519,11 @@ class UserList extends BaseController
     private function delegatedOptions(User $target): array
     {
         $actor = crb_access_actor();
+        try {
+            UserAudit::enabled();
+        } catch (\RuntimeException) {
+            return [];
+        }
         if ($actor === null || ! crb_access_action('vendor.user-list', 'kelola', 'users.edit')) {
             return [];
         }
@@ -550,97 +555,44 @@ class UserList extends BaseController
             return $this->json(false, 'Forbidden', null, 403);
         }
 
-        // One lock order for all CORE v2 writers. Protected cohorts are never changed.
-        $db = $this->db;
-        if ($db !== db_connect() || $db->transDepth !== 0 || ! $db->transBegin()) {
-            return $this->json(false, 'Transaksi gagal', null, 500);
-        }
-        $committed = false;
         try {
-            $actorId = (int) auth()->id();
-            $auth = config('Auth');
-            $tables = $auth->tables;
-            $provider = auth()->getProvider();
-            foreach (['users' => $provider, 'groups_users' => model(GroupModel::class),
-                'permissions_users' => model(PermissionModel::class), 'identities' => model(UserIdentityModel::class)] as $key => $model) {
-                if ($model->db !== $db || $model->table !== $tables[$key]) {
-                    throw new \RuntimeException('Shield must share the mutation connection and tables.');
-                }
+            $status = (new UserGrantTransaction())->run((int) auth()->id(), $id,
+                function ($db, $tables, User $actor, User $target) use ($id, $groups, $state): int {
+                    $policy = new UserGroupDelegation();
+                    $options = $policy->options($actor);
+                    if (! $policy->targetAllowed($actor, $target, $options) || ! $policy->groupList($groups, $options)) {
+                        return 403;
+                    }
+                    $before = $target->getGroups();
+                    if (! hash_equals($this->groupState($id, $before), $state)) {
+                        return 409;
+                    }
+                    $audit = UserAudit::enabled() ? new UserAudit($db) : null;
+                    $audit?->assertReady($tables['users']);
+                    $expected = $groups;
+                    sort($expected, SORT_STRING);
+                    sort($before, SORT_STRING);
+                    if ($before === $expected) {
+                        return 200;
+                    }
+                    $target->syncGroups(...$groups);
+                    $stored = array_column($db->table($tables['groups_users'])->select('group')->where('user_id', $id)
+                        ->get()->getResultArray(), 'group');
+                    sort($stored, SORT_STRING);
+                    if (! $db->transStatus() || $stored !== $expected) {
+                        throw new \RuntimeException('Group transaction could not be verified.');
+                    }
+                    $audit?->appendGroupChange($actor, $target, $before, $stored, setting('AuthGroups.groups'));
+
+                    return 200;
+                });
+            if ($status !== 200) {
+                return $this->json(false, $status === 409 ? 'Group sudah berubah; muat ulang data.' : 'Forbidden', null, $status);
             }
-            foreach (['users', 'groups_users', 'permissions_users', 'identities'] as $key) {
-                if (! preg_match('/\A[A-Za-z0-9_]+\z/', $db->prefixTable($tables[$key]))) {
-                    throw new \RuntimeException('Unsupported Shield table name.');
-                }
-            }
-            // Locking reads must precede the first consistent read of user/grant state.
-            $users = $db->protectIdentifiers($tables['users'], true);
-            $locked = $db->query("SELECT id FROM {$users} WHERE id IN (?, ?) ORDER BY id FOR UPDATE", [$actorId, $id]);
-            if ($locked === false) {
-                throw new \RuntimeException('Could not lock user rows.');
-            }
-            if ($locked->getNumRows() !== 2) {
-                return $this->json(false, 'Forbidden', null, 403);
-            }
-            foreach (['users', 'groups_users', 'permissions_users', 'identities'] as $key) {
-                // Acquire a metadata lock before checking the engine (also protects against concurrent DDL).
-                if (! $db->table($tables[$key])->select('id')->where('1 = 0', null, false)->get()) {
-                    throw new \RuntimeException('Shield table unavailable.');
-                }
-                $engine = $db->query('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
-                    [$db->prefixTable($tables[$key])])->getRowArray();
-                if (strtolower($engine['ENGINE'] ?? '') !== 'innodb') {
-                    throw new \RuntimeException('Transactional Shield tables required.');
-                }
-            }
-            $actor = $provider->findById($actorId);
-            $target = $provider->findById($id);
-            $policy = new UserGroupDelegation();
-            if ($actor === null || $target === null || $actor->active !== true || $actor->isBanned() || ! $actor->isActivated()
-                || ! $actor->can('users.edit')) {
-                return $this->json(false, 'Forbidden', null, 403);
-            }
-            $level = (new CrbAksesResolver())->resolve(get_object_vars(config('CrbAkses')), 'vendor.user-list',
-                static fn () => setting('AuthGroups.groups'), static fn () => $actor->inGroup(...));
-            if ($level < CrbAksesResolver::KELOLA) {
-                return $this->json(false, 'Forbidden', null, 403);
-            }
-            $options = $policy->options($actor);
-            if (! $policy->targetAllowed($actor, $target, $options) || ! $policy->groupList($groups, $options)) {
-                return $this->json(false, 'Forbidden', null, 403);
-            }
-            $before = $target->getGroups();
-            if (! hash_equals($this->groupState($id, $before), $state)) {
-                return $this->json(false, 'Group sudah berubah; muat ulang data.', null, 409);
-            }
-            $audit = UserAudit::enabled() ? new UserAudit($db) : null;
-            $audit?->assertReady($tables['users']);
-            $expected = $groups;
-            sort($expected, SORT_STRING);
-            sort($before, SORT_STRING);
-            if ($before === $expected) {
-                return $this->json(true, lang('App.update-success'));
-            }
-            // Do not call the legacy override hook inside the audited v2 writer.
-            $target->syncGroups(...$groups);
-            $stored = array_column($db->table($tables['groups_users'])->select('group')->where('user_id', $id)
-                ->get()->getResultArray(), 'group');
-            sort($stored, SORT_STRING);
-            if (! $db->transStatus() || $stored !== $expected) {
-                throw new \RuntimeException('Group transaction could not be verified.');
-            }
-            $audit?->appendGroupChange($actor, $target, $before, $stored, setting('AuthGroups.groups'));
-            if (! $db->transStatus() || ! $db->transCommit()) {
-                throw new \RuntimeException('Group transaction could not be committed.');
-            }
-            $committed = true;
         } catch (\Throwable $error) {
             log_message('error', 'User List: group transaction failed ({type}:{line}).', ['type' => $error::class, 'line' => $error->getLine()]);
 
             return $this->json(false, 'Transaksi gagal', null, 500);
-        } finally {
-            if (! $committed) {
-                $db->transRollback();
-            }
         }
 
         try {
@@ -654,7 +606,7 @@ class UserList extends BaseController
 
     public function updateStatus()
     {
-        if (crb_access_version() !== 1) {
+        if (! UserAudit::allowsUncoveredWriter() || crb_access_version() !== 1) {
             return $this->json(false, 'Forbidden', null, 403);
         }
         if ($this->request->isAJAX()) {

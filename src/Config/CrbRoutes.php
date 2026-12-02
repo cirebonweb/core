@@ -296,6 +296,10 @@ class CrbRoutes
                 throw new \LogicException('Endpoint CORE belum diklasifikasikan untuk v2.');
             }
             if ($policy[$method] !== null) {
+                if ($this->group === 'profil' && in_array($method, ['updateAkun', 'updateInfo', 'updateFoto'], true)
+                    && ! \Cirebonweb\Libraries\UserAudit::allowsUncoveredWriter()) {
+                    continue;
+                }
                 $routes->{$verb}($path, $handler, ['filter' => 'crbAkses:' . $policy[$method]] + $options);
             }
         }
