@@ -1,6 +1,6 @@
 # Pekerjaan sementara — Revisi arsitektur hak akses CORE
 
-Status: HA-03C2B2(a) bukti tambahan diterima terbatas; scope password/session disetujui; blocker acceptance tersisa; B2(b) tertutup. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
+Status: HA-03C2B2(a) regresi off dan restore populated terbatas diterima; reotorisasi, deadlock, rehash/event, disposal koneksi dan negative control restore masih terbuka; B2(b) tertutup. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
 
 ## 1. Baseline dan aturan kolaborasi
 
@@ -588,6 +588,23 @@ Persetujuan ini mengizinkan penyelesaian checklist B2(a) di CORE/APP lab saja. B
 **Validasi dan batas perubahan.** Lint PHP, parsing PowerShell dan `git diff --check` lulus. Percobaan pertama CLI tanpa opsi `browscap` gagal sebelum seed; diulang dengan konfigurasi PHP lab yang benar. Runner observer sempat gagal membaca marker shutdown setelah respons; diperbaiki dengan polling terbatas untuk marker baru, lalu disconnect dan restore diulang pada kedua pasangan hingga lulus sesuai batas di atas. APP hanya mengubah fixture/tes; tidak ada perubahan runtime CORE atau DDL. Bukti yang tidak terdampak tetap merujuk laporan CORE `7b184b46b90220fe16132d129ed99c0bc7eb5182` dan APP `3b5a27cf116da0e3b69be2b2fdc65319f0df98c2`: 38 cek HTTP native, 8 pending legacy, 9 preflight per pasangan, upgrade populated sembilan akun per profil, serta fault query dan timeout sesuai cakupan laporan asal. Hasil disconnect lama dengan reconnect fixture tidak dipakai sebagai bukti cleanup tanpa bantuan.
 
 **Berhenti untuk evaluasi GPT Chat.** Reotorisasi C1/C2A dan kontrolnya, deadlock 1213, rehash rollback/race, last-used/event, serta batas cleanup objek dan artefak restore belum tertutup. Epoch tetap tidak aktif secara operasional. Tidak ada perubahan Portal MA, endpoint produksi, rollout, release/tag, B2(b), C2C, C3, atau HA-04.
+
+### HA-03C2B2(a) — Evaluasi tindak lanjut blocker GPT Chat
+
+**4 Desember 2026 — bukti tambahan diterima terbatas; acceptance tetap terbuka.** CORE main `e57311130bc37314ff99d664be3c9b337ba8f0a0` laporan saja, APP main `46ee185cfa169b8ff4d46bc88989cf44421683de` terverifikasi. Dibaca laporan dan diff fixture disconnect/restore, bukan rerun runtime. Hub main `df6a703632ef5061bb9ff0a0fb42d4ed072c3a57` direkonsiliasi; tidak ada perubahan scope atau izin integrasi. Terima C1 15 HTTP + DB dan HA-03B 61 per pasangan, fixture baru reproduktif; sebab spesifik mismatch lama belum terbukti, bukan blocker lagi. Restore 15 tabel populated, maintenance listener tertutup, fence dipertahankan, purge sesi/remember, replay dan fresh login ID sama diterima sesuai artefak yang dibuat. Pending/API token populated belum diuji; lengkapi sebagai negative control restore, bukan implementasi dukungan baru. Restore snapshot bukan bukti RPO/RTO atau recovery produksi.
+- Disconnect: observer membuktikan thread lama hilang, denial dan checksum stabil; depth lokal 1 dan session handler error masih terbuka. Jangan set transDepth secara manual, mengklaim rollback client, reconnect lalu menganggap transaksi lama dipulihkan, atau retry mutasi ambigu. Evaluasi kontrak disposal request-scoped PHP: abort/fail closed, tidak ada write/commit lanjutan pada koneksi mati, objek tidak direuse; uji request baru tanpa restart listener bila memungkinkan. Worker persisten tidak didukung sampai terbukti. Bedakan disconnect sebelum write dan rollback write rehash aktual; koreksi CORE bila invariant gagal. Tidak mewajibkan angka depth nol pada objek mati yang terbukti dibuang aman, tetapi koneksi sehat pada request berikutnya harus depth nol.
+- Prioritas sekarang reotorisasi C1/C2A dan deadlock/rehash; tidak mengulang suite fixture off atau restore yang sudah diterima kecuali terdampak. Jangan berhenti hanya pada pengujian yang lebih mudah sambil membiarkan blocker utama tanpa percobaan.
+
+#### Instruksi terfokus penyelesaian blocker terakhir B2(a)
+
+1. **Kerjakan pertama reotorisasi HTTP C1/C2A:** gunakan dua proses, actor login native valid, kontrol mutasi sukses tanpa revoke dan audit yang cocok. Barrier setelah guard sebelum/ketika lock, writer kooperatif advance epoch dan siklus status, request ditolak sesudah lock; snapshot target/identity/groups/direct/ledger dan depth, buktikan guard awal sudah lolos serta lock aktual. C2A fixture-only adapter, tidak membuka route produksi. Kedua pasangan dependency.
+2. Deadlock epoch 1213 aktual (bukan timeout), rollback dan recovery. Rehash native dengan hash dummy yang memerlukan rehash, buktikan write terjadi lalu fault sebelum commit, observer rollback termasuk saat disconnect bila relevan. Uji race last-used/event login, listener tidak boleh melakukan mutasi sensitif tanpa fresh authorization. Jangan menuntut seluruh metadata login atomik. Selesaikan disposal koneksi mati sesuai evaluasi di atas; fixture tidak memperbaiki objek sebelum assertion. Jika tidak bisa membuktikan, laporkan perintah/barrier/error dan akar kendala, bukan sekadar belum diuji.
+3. Tambah negative control restore pending Email2FA asli dan token non-session dummy dari mode off; snapshot populated, purge/invalidate artefak, replay denied pada mode on, fresh login. Tidak membuka fitur tersebut, tidak mengulang restore 15 tabel tanpa alasan. Dokumentasikan batas recovery credential/grant snapshot dan audit ledger, koordinasi ingress/writer/maintenance production tetap HA-05.
+4. Gunakan APP private disposable, SELECT DATABASE sebelum perubahan, kedua pasangan exact; reuse bukti tidak terdampak dengan SHA. Perubahan source minimum hanya bila invariant gagal, jalankan lint/Composer/diff/PHPUnit dan regresi terdampak. Commit terpisah dan laporan expected/actual per blocker, evidence, skipped dan alasan. Tidak membuka B2(b), C2C, C3, HA-04, Portal MA, release/tag atau rollout. Scope password/session tetap keputusan pemilik.
+
+### HA-03C2B2(a) — Laporan blocker terakhir Cline
+
+Belum dikerjakan.
 
 ### HA-03C2B2(b) — Lifecycle internal
 
