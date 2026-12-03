@@ -4,10 +4,74 @@ namespace Cirebonweb\Libraries;
 
 use Cirebonweb\Models\AuthSesiModel;
 use CodeIgniter\I18n\Time;
+use CodeIgniter\Session\Handlers\DatabaseHandler;
+use CodeIgniter\Shield\Models\RememberModel;
 use Config\Services;
+use RuntimeException;
 
 class AuthSesiLibrari
 {
+    public function logoutPerangkatLain(int $userId): void
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE || session_id() === '') {
+            throw new RuntimeException('Sesi pemanggil tidak tersedia.');
+        }
+
+        $this->cabutSesi($userId, session_name() . ':' . session_id());
+    }
+
+    /** Optional status write for the same target, inside the revocation transaction. */
+    public function logoutGlobal(int $userId, ?callable $simpanStatus = null): void
+    {
+        $this->cabutSesi($userId, null, $simpanStatus);
+    }
+
+    private function cabutSesi(int $userId, ?string $kecuali, ?callable $simpanStatus = null): void
+    {
+        $db = db_connect();
+        $config = config('Session');
+        $sesi = new AuthSesiModel();
+        $remember = model(RememberModel::class);
+        $users = auth()->getProvider();
+        if ($userId < 1 || $db->DBDriver !== 'MySQLi' || $config->driver !== DatabaseHandler::class
+            || $config->savePath !== $sesi->table || db_connect($config->DBGroup) !== $db
+            || $sesi->db !== $db || $remember->db !== $db || $users->db !== $db
+            || $db->transDepth !== 0 || ! $db->transStatus() || ! $db->transBegin()) {
+            throw new RuntimeException('Pencabutan sesi memerlukan penyimpanan database CORE bersama.');
+        }
+
+        try {
+            foreach ([$sesi->table, $remember->table, $users->table] as $table) {
+                $info = $db->query('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?',
+                    [$db->prefixTable($table)]);
+                if ($info === false || strtolower($info->getRowArray()['ENGINE'] ?? '') !== 'innodb') {
+                    throw new RuntimeException('Pencabutan sesi memerlukan tabel InnoDB.');
+                }
+            }
+
+            $user = $users->findById($userId);
+            if ($user === null || ($simpanStatus !== null && ! $simpanStatus($user))) {
+                throw new RuntimeException('Akun tidak ditemukan atau status gagal disimpan.');
+            }
+
+            $sesi->where('user_id', $userId);
+            if ($kecuali !== null) {
+                $sesi->where('id !=', $kecuali);
+            }
+            if (! $sesi->delete()) {
+                throw new RuntimeException('Gagal menghapus sesi akun.');
+            }
+            $remember->purgeRememberTokens($user);
+            if (! $db->transStatus() || ! $db->transCommit()) {
+                throw new RuntimeException('Gagal menyelesaikan pencabutan sesi.');
+            }
+        } finally {
+            if ($db->transDepth === 1) {
+                $db->transRollback();
+            }
+        }
+    }
+
     /**
      * Insert kolom kustom di tabel auth_sesi setelah dibuat.
      * @param int|null $rememberId ID dari auth_remember_tokens (jika ada).

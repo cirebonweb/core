@@ -3,6 +3,7 @@
 namespace Cirebonweb\Controllers;
 
 use App\Controllers\BaseController;
+use Cirebonweb\Libraries\AuthSesiLibrari;
 use Cirebonweb\Models\UserModel;
 use Cirebonweb\Models\UserProfilModel;
 use Cirebonweb\Models\AuthSesiModel;
@@ -185,37 +186,17 @@ class Profil extends BaseController
 
     public function logoutPerangkat()
     {
-        $userId = auth()->id();
-        $sesiId = session_name() . ':' . session_id();
-
-        if (auth()->id() !== (int) $userId) {
+        $actor = crb_access_actor();
+        if ($actor === null) {
             return $this->response->setJSON(['success'  => false, 'messages' => 'Hanya pemilik ID yang dapat merubah data.']);
         }
 
-        $sesiNonAktif = $this->authSesiModel->getSesiNonAktif($userId, $sesiId);
-        $authSesiModel = $this->authSesiModel;
-
         try {
-            foreach ($sesiNonAktif as $sesi) {
-                $rememberId = $sesi->remember_id ?? null;
-
-                if ($rememberId) {
-                    $tokenModel = model('Auth/AuthRememberTokenModel');
-                    $token = $tokenModel->find($rememberId);
-
-                    if ($token) {
-                        $tokenModel->delete($rememberId); // sesi ikut terhapus via CASCADE
-                    } else {
-                        $authSesiModel->hapusSesi($sesi->id); // fallback jika token sudah tidak ada
-                    }
-                } else {
-                    $authSesiModel->hapusSesi($sesi->id);
-                }
-            }
+            (new AuthSesiLibrari())->logoutPerangkatLain((int) $actor->id);
             $response = ['success'  => true, 'messages' => 'Berhasil logout dari perangkat lain.'];
         } catch (\Throwable $th) {
             log_message('error', 'logoutPerangkatLain: ' . $th->getMessage());
-            $response = ['success'  => false, 'messages' => 'Info: ' . $th->getMessage()];
+            $response = ['success'  => false, 'messages' => 'Gagal logout dari perangkat lain.'];
         }
         return $this->response->setJSON($response);
     }

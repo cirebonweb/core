@@ -89,8 +89,8 @@ if (! function_exists('tingkatAkses')) {
             return $resolver->legacy(
                 $config->modules ?? null,
                 $module,
-                static fn (): bool => auth()->loggedIn(),
-                static fn (string ...$groups): bool => auth()->user()?->inGroup(...$groups) ?? false
+                static fn (): bool => crb_access_actor() !== null,
+                static fn (string ...$groups): bool => crb_access_actor()?->inGroup(...$groups) ?? false
             );
         }
 

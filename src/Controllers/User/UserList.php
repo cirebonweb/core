@@ -8,6 +8,7 @@ use CodeIgniter\Database\BaseBuilder;
 use Cirebonweb\Models\UserModel;
 use Cirebonweb\Models\UserProfilModel;
 use Cirebonweb\Controllers\Traits\CrudTrait;
+use Cirebonweb\Libraries\AuthSesiLibrari;
 use Cirebonweb\Libraries\UserGroupDelegation;
 use Cirebonweb\Libraries\UserGrantTransaction;
 use Cirebonweb\Libraries\UserAudit;
@@ -611,31 +612,33 @@ class UserList extends BaseController
         }
         if ($this->request->isAJAX()) {
             try {
-                $iduser = $this->request->getPost('iduser');
+                $iduser = filter_var($this->request->getPost('iduser'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
                 $active = $this->request->getPost('active');
 
-                if (!isset($active) || empty($iduser)) {
+                if ($iduser === false || ! in_array($active, ['0', '1'], true)) {
                     return $this->response->setJSON(['success' => false, 'messages' => lang("App.invalid-data")]);
                 }
 
-                $users = auth()->getProvider();
-                $user = $users->findById($iduser);
-
-                $user->fill([
-                    'status' => $active ? null : 'banned',
-                    'active' => $active
-                ]);
-
-                if ($users->save($user)) {
-                    cache()->delete('statistik_user_list');
-                    return $this->response->setJSON(['success' => true, 'messages' => lang("App.update-success")]);
-                } else {
-                    return $this->response->setJSON(['success' => false, 'messages' => lang("App.update-error")]);
+                $actor = crb_access_actor();
+                if ($actor === null || ($active === '0' && (int) $actor->id === $iduser)) {
+                    return $this->json(false, 'Forbidden', null, 403);
                 }
+                $users = auth()->getProvider();
+                if ($active === '0') {
+                    (new AuthSesiLibrari())->logoutGlobal($iduser, static fn (User $user): bool =>
+                        $users->update($user->id, ['status' => 'banned', 'active' => false]));
+                } else {
+                    $user = $users->findById($iduser);
+                    if ($user === null || ! $users->update($iduser, ['status' => null, 'active' => true])) {
+                        return $this->response->setJSON(['success' => false, 'messages' => lang("App.update-error")]);
+                    }
+                }
+                cache()->delete('statistik_user_list');
+                return $this->response->setJSON(['success' => true, 'messages' => lang("App.update-success")]);
             } catch (\Throwable $e) {
                 $controllerName = get_class($this) . '::' . __FUNCTION__;
                 log_message('critical', $controllerName . ' ' . $e->getMessage() . ' on line ' . $e->getLine());
-                return $this->response->setJSON(['success' => false, 'messages' => 'Critical: ' . $e->getMessage()]);
+                return $this->response->setJSON(['success' => false, 'messages' => lang("App.update-error")]);
             }
         }
 
