@@ -1,6 +1,6 @@
 # Pekerjaan sementara — Revisi arsitektur hak akses CORE
 
-Status: HA-03C2B2(a) koreksi diterima terbatas; scope awal password/session native disetujui pemilik; penyelesaian acceptance B2(a) diizinkan; B2(b) tertutup. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
+Status: HA-03C2B2(a) bukti tambahan diterima terbatas; scope password/session disetujui; blocker acceptance tersisa; B2(b) tertutup. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
 
 ## 1. Baseline dan aturan kolaborasi
 
@@ -557,6 +557,21 @@ Persetujuan ini mengizinkan penyelesaian checklist B2(a) di CORE/APP lab saja. B
 **Bukti dipakai kembali:** CORE `3cb570e2413bea9852bde137c28a9f5605a8eb27` / APP `7e3271c55e58da8620b7cd57e66f6c996b045533`, laporan `df2ea94a71cefdc3a906a4e7b035ca474751d027`: rotasi SID periodik, 4 jadwal race password/SID dengan epoch persisten persis, transisi cookie remember dan sesi legacy, dan regresi C2A CLI off. Bukti tersebut tidak mencakup reotorisasi HTTP C1/C2A, deadlock epoch, atau recovery snapshot. Helper race disesuaikan untuk mengizinkan hasil login gagal yang memang diharapkan; jadwal race tidak diklaim diuji ulang pada putaran ini.
 
 **Batas CORE dan status:** APP wajib menginventarisasi route/override beserta filter efektif, memverifikasi bahwa hook serta required guard termuat, dan menguji authorizer kustom. Reverse proxy/cache eksternal harus diaudit dan cache privat dipurge pada perubahan deployment; tidak ada hasil uji proxy nyata. Cakupan password/session disetujui; remember, pending/MFA, magic link, registrasi, direct login dan non-session tidak diaktifkan pada mode epoch. Tidak ada perubahan endpoint produksi, mode operasional, Portal MA, release/tag atau pekerjaan B2(b), C2C, C3, HA-04. Berhenti pada laporan ini untuk evaluasi GPT Chat.
+
+### HA-03C2B2(a) — Evaluasi bukti tambahan GPT Chat
+
+**4 Desember 2026 — bukti tambahan diterima terbatas; acceptance tetap terbuka.** CORE main `7b184b46b90220fe16132d129ed99c0bc7eb5182` hanya laporan; runtime tetap c3f5755 + 3cb570e. APP main `3b5a27cf116da0e3b69be2b2fdc65319f0df98c2` terverifikasi. Dibaca laporan dan diff APP, terutama EpochFaultFixture, Login-Lab, README; bukan rerun runtime. Hub terbaru dibaca, keputusan scope password/session tetap berlaku. Terima 38 HTTP native, 8 pending, 9 preflight per pasangan, populated upgrade sembilan akun per profil, query fault/timeout dan bukti denial sesuai fixture. Connection failure parsial karena reconnect fixture; audit ledger tidak diperiksa pada fault ini. Guard hilang diuji dengan hook hidup; APP wiring, custom authorizer dan external cache tetap tanggung jawab deployment. Tidak mengklaim semua override teruji. Tidak ada perubahan DDL/runtime atau izin rollout.
+
+**Arahan penyelesaian terfokus — masih B2(a), sesuai scope yang telah disetujui:**
+1. Prioritas pertama pulihkan fixture mode off C1/HA-03B. Gunakan schema disposable terverifikasi dan seed dengan password dummy yang sama pada CLI/server/PowerShell; verifikasi credential dengan Shield dan protected probe, mode/env efektif, CSRF dan remember. Diagnosis mismatch sebelum perubahan CORE. Jangan mencetak password/hash/token atau mengurangi assertion. Rerun C1 HTTP dan HA-03B penuh pada kedua pasangan. Login 303 bukan bukti sukses.
+2. Uji reotorisasi HTTP C1/C2A dengan native epoch: actor lolos filter, barrier sebelum/ketika account lock, writer kooperatif revoke/ABA, request ditolak setelah lock; snapshot target, grants, ledger dan depth. C2A fixture-only adapter, tanpa route production. Uji kontrol sukses tanpa revoke. Bedakan 1213 deadlock nyata di epoch path dari timeout. 
+3. Fault disconnect tanpa reconnect yang dilakukan fixture: fixture hanya injeksi gangguan/observasi, jangan memperbaiki state transaksi. Verifikasi denial dan tidak ada commit parsial; cek state dari koneksi observer independen, cleanup/disposal koneksi dan request baru setelah recovery. Jika rollback pada koneksi mati melempar, pastikan gagal tertutup, jangan retry mutasi ambigu atau menyamakan koneksi baru dengan rollback transaksi lama. Koreksi CORE hanya bila invariant gagal. Query fault memakai exception eksplisit setelah simpleQuery; jangan menyimpulkan seluruh failure path native tercakup. Uji rollback rehash dengan hash dummy yang perlu rehash, efek last-used/login event sesuai ordering Shield, stale authorization pada listener; jangan menuntut semua metadata login atomik dengan lifecycle.
+4. Drill restore populated snapshot lama: seed akun, grants, epoch, audit event nyata dan artefak autentikasi dummy; capture cookie/token off/on yang relevan; backup, advance fence/revoke, restore dalam maintenance tanpa traffic/writer lama, invalidasi global semua session/remember/pending/token relevan dan pertahankan fence terpercaya atau mekanisme invalidasi aman; buktikan replay setelah layanan dibuka ditolak, fresh password login ID sama. Verifikasi state/audit sesuai snapshot dan perubahan disengaja; jangan mengklaim prosedur production teruji dari lab. Gunakan ledger asli, target terverifikasi.
+5. Dua pasangan dependency; reuse bukti yang tidak terdampak dengan SHA. Laporkan checklist tersisa, expected/actual, state, failure/skipped, koreksi source minimum dan SHA. Prioritaskan blocker nyata, tidak menambah fitur/subtahap atau mengulang suite tak terdampak. Commit CORE/APP terpisah, lanjutkan laporan pada dokumen yang sama. Tidak membuka B2(b), C2C, C3, HA-04, Portal MA, release/tag atau rollout. Full template/publish dan infrastruktur deployment tetap gerbang HA-05.
+
+### HA-03C2B2(a) — Laporan tindak lanjut blocker
+
+Belum dikerjakan.
 
 ### HA-03C2B2(b) — Lifecycle internal
 
