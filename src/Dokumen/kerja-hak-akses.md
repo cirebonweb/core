@@ -1,6 +1,6 @@
 # Pekerjaan sementara — Revisi arsitektur hak akses CORE
 
-Status: Penyederhanaan pengelolaan sesi CORE diterima fungsional terbatas; koreksi metadata remember dan respons cache serta regresi minimum tersisa. HA-03C2B2(a) tetap terbuka, epoch off, B2(b) tertutup. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
+Status: Penyederhanaan pengelolaan sesi normal dan koreksi minimum diterima teknis terbatas; menunggu keputusan pemilik tentang revisi roadmap. HA-03C2B2(a) tetap terbuka, epoch off, B2(b) tertutup. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
 
 ## 1. Baseline dan aturan kolaborasi
 
@@ -670,6 +670,15 @@ Implementasi penyederhanaan sesi diterima secara fungsional terbatas berdasarkan
 - APP lab `D:/xampp/htdocs/cirebonweb-app` (`61cdb7a7e2d78cd0331510766ff7533c65633193`, hanya skrip tes) digunakan sebagai sumber dua runtime disposable. Keduanya memakai CI4 4.7.6, schema dummy baru yang diverifikasi, loopback, dan auth epoch off. HTTP normal lulus **48 pemeriksaan per pasangan**: Shield 1.5.0 / Settings 2.4.0 dan Shield 1.4.0 / Settings 2.2.0. PHPUnit terarah (`UserAuditTest` dan `CrbAksesIntegrationTest`): **16 tes / 59 assertion per pasangan**. Lint PHP, parser PowerShell, dan `git diff --check` lulus.
 - Regresi memverifikasi `remember_id` menjadi `NULL` dan ikon berubah dari ON ke OFF tanpa memutus sesi pemanggil. Login normal di lab membuat token tetapi tidak mengisi `remember_id` pada sesi yang diamati; fixture secara eksplisit menautkan token yang sudah ada sebelum uji logout. Hasil ini tidak membuktikan pengisian metadata saat login dan tidak mengubah alur login. Status diuji dengan superadmin dan akun di luar group pengelola legacy, termasuk input tidak valid, larangan nonaktifkan diri, serta akun pembanding yang tetap aktif. Ini bukan cakupan penuh administrator terbatas; tidak ada keputusan matriks baru.
 - Listener dihentikan. Tidak ada pengulangan HA-03 atau aktivitas yang dihentikan, perubahan skema atau epoch, perubahan roadmap, release/tag, rollout, ataupun perubahan Portal MA. Menunggu evaluasi GPT Chat; tidak membuka B2(a) atau B2(b).
+
+
+#### Penerimaan GPT Chat — koreksi minimum, 5 Desember 2026
+
+Pekerjaan penyederhanaan sesi normal diterima teknis terbatas dan koreksi minimum ditutup berdasarkan [CORE b5006fd](https://github.com/cirebonweb/core/commit/b5006fd2164cbb0081fb16c8e0d8563aa8c05db4) dan [APP 61cdb7a](https://github.com/cirebonweb/cirebonweb-app/commit/61cdb7a7e2d78cd0331510766ff7533c65633193). Diff runtime, laporan, harness, library metadata dan hook terkait dibaca; hasil runtime berasal dari Cline (48 HTTP dan 16 PHPUnit/59 assertion per pasangan). Perubahan metadata pemanggil berada dalam transaksi purge; invalidasi cache tidak lagi mengubah hasil sukses penyimpanan. Tidak perlu mengulang paket ini tanpa perubahan terdampak.
+
+Batas: fixture menautkan remember_id untuk membuktikan transisi ON/OFF, bukan pengisian metadata login native. Temuan indikator login dicatat sebagai koreksi tampilan terpisah pada regresi profil berikutnya; jangan menyimpulkan seluruh sesi terpetakan. Cabang exception cache diterima berdasarkan source, bukan fault runtime; cakupan administrator terbatas, override dan storage di luar kontrak belum lengkap. Tidak ada klaim bebas bug atau kesiapan produksi. Temuan otorisasi target legacy tetap pada daftar audit yang sudah ada.
+
+**Usulan untuk keputusan pemilik (belum disetujui):** pisahkan jalur utama fasilitas hak akses reusable dari eksperimen epoch. Pertahankan epoch off dan bukti/implementasinya tanpa mengklaim acceptance B2(a); jangan lanjut pengujian yang terinterupsi. Evaluasi dependensi C2/C3 agar fitur independen dapat diselesaikan setelah persetujuan revisi roadmap; lifecycle v2 yang memerlukan jaminan revokasi lama, credential/recovery dan writer yang belum memenuhi kontrak tetap tertutup. Penundaan epoch bukan penghapusan kontrak, bukan izin membuka lifecycle dengan purge sebagai pengganti setara. Kandidat demo terisolasi dapat dipertimbangkan setelah cakupan fitur, batas mutasi dan pengujian HA-05 disepakati. HA-04 opsional dapat dipertimbangkan terpisah. Tidak ada izin release, integrasi main Portal, rollout atau tahap berikutnya dari penerimaan ini.
 
 ## 6. Penutupan dokumen sementara
 
