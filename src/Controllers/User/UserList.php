@@ -633,13 +633,22 @@ class UserList extends BaseController
                         return $this->response->setJSON(['success' => false, 'messages' => lang("App.update-error")]);
                     }
                 }
-                cache()->delete('statistik_user_list');
-                return $this->response->setJSON(['success' => true, 'messages' => lang("App.update-success")]);
             } catch (\Throwable $e) {
                 $controllerName = get_class($this) . '::' . __FUNCTION__;
                 log_message('critical', $controllerName . ' ' . $e->getMessage() . ' on line ' . $e->getLine());
                 return $this->response->setJSON(['success' => false, 'messages' => lang("App.update-error")]);
             }
+
+            try {
+                $cache = cache();
+                if (! $cache->delete('statistik_user_list') && is_array($cache->getMetadata('statistik_user_list'))) {
+                    log_message('error', 'User List: cache entry remains after status commit.');
+                }
+            } catch (\Throwable) {
+                log_message('error', 'User List: cache invalidation failed after status commit.');
+            }
+
+            return $this->response->setJSON(['success' => true, 'messages' => lang("App.update-success")]);
         }
 
         return $this->response->setJSON(['success' => false, 'messages' => lang("App.update-error")]);

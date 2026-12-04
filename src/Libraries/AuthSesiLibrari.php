@@ -62,6 +62,9 @@ class AuthSesiLibrari
                 throw new RuntimeException('Gagal menghapus sesi akun.');
             }
             $remember->purgeRememberTokens($user);
+            if ($kecuali !== null && ! $sesi->where('user_id', $userId)->update($kecuali, ['remember_id' => null])) {
+                throw new RuntimeException('Gagal menyelaraskan metadata remember sesi pemanggil.');
+            }
             if (! $db->transStatus() || ! $db->transCommit()) {
                 throw new RuntimeException('Gagal menyelesaikan pencabutan sesi.');
             }
