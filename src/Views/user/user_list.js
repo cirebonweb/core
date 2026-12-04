@@ -16,7 +16,7 @@ const $statContainer = $(".statContainer"),
     $tabelData = $("#tabelData"),
     $formData = $("#formData"),
     $modalDiv = $("#modal-div"),
-    formCek = CirebonwebForm.Cek($formData);
+    formCek = canModifyUsers ? CirebonwebForm.Cek($formData) : null;
 
 let currentPostUrl = "";
 let defaultCanManageGroup = !$formData.find("#group").prop("disabled");
@@ -116,27 +116,45 @@ function aturFieldGrup(canEdit, selectedGroup, groups) {
     $help.text(canEdit ? "Pilih satu atau lebih hak akses pengguna." : "Hak akses tidak dapat diubah dengan akun ini.");
 }
 
-let validatorSiap = false;
 let groupState = null;
+let dialogRequest = 0;
+let saving = false;
+const $btnSubmit = $formData.find('#btnSubmit');
+const $modalTitle = $modalDiv.find('.modal-title');
+
+function resetDialog() {
+    currentPostUrl = '';
+    groupState = null;
+    $formData[0].reset();
+    $formData.find('.passwd').attr('type', 'password');
+    $formData.find('.ikon').html('<i class="bi bi-eye-fill"></i>');
+    $formData.data('validator')?.resetForm();
+    $formData.find('#groupTarget').text('');
+    $btnSubmit.prop('disabled', true);
+    aturFieldGrup(defaultCanManageGroup, [], defaultGroupOptions);
+}
 
 // Form Submit (Insert/Update)
 function simpan(id) {
-    let $modalTitle = $modalDiv.find(".modal-title"),
-        $btnSubmit = $modalDiv.find("#btnSubmit");
+    if (!$formData.length || saving || (!(id > 0) && !canModifyUsers)) return;
+    const request = ++dialogRequest;
+    resetDialog();
 
     // Tentukan URL POST: Simpan atau Update
     if (id > 0) {
         CirebonwebForm.Fetch(CrbMenu.url("vendor.user-list", "get-id"), { id }, "POST", {}).done(function (response) {
-            if (!response.success) return;
+            if (request !== dialogRequest || !response.success) return;
             const data = response.data;
+            if (!canModifyUsers && (!data.can_edit_group || !/^[0-9a-f]{64}$/.test(data.group_state ?? ''))) return;
             groupState = data.group_state ?? null;
 
-            $modalTitle.text("Edit Data");
-            $btnSubmit.text("Update");
+            $modalTitle.text(canModifyUsers ? 'Edit Data' : 'Ubah grup');
+            $btnSubmit.text(canModifyUsers ? 'Update' : 'Simpan grup').prop('disabled', false);
             currentPostUrl = CrbMenu.url("vendor.user-list", canModifyUsers ? "update" : "update-grup");
 
             $formData.find("#id").val(data.id);
             $formData.find("#username").val(data.username);
+            $formData.find('#groupTarget').text(data.username);
             $formData.find("#email").val(data.secret);
             $formData.find("#password, #password_confirm").val("");
             $formData.find("#username, #email, #password, #password_confirm").prop("disabled", !canModifyUsers);
@@ -144,9 +162,8 @@ function simpan(id) {
             $modalDiv.modal("show");
         });
     } else {
-        if (!canModifyUsers) return;
         $modalTitle.text("Tambah Data");
-        $btnSubmit.text("Simpan");
+        $btnSubmit.text("Simpan").prop('disabled', false);
         currentPostUrl = CrbMenu.url("vendor.user-list", "simpan");
         $formData.find("#id").val("");
         $formData.find("#password, #password_confirm").val("");
@@ -154,11 +171,13 @@ function simpan(id) {
         $modalDiv.modal("show");
     }
 
-    if (validatorSiap) return;
+}
 
-    // Form Validasi
+if ($formData.length) {
     $formData.validate($.extend(CirebonwebForm.Validasi(), {
-        rules: {
+        // Select2 hides the native select; validate it when it is enabled.
+        ...(canModifyUsers ? {} : { ignore: ':hidden:not(#group)' }),
+        rules: canModifyUsers ? {
             username: { required: true, minlength: 3, maxlength: 30 },
             email: { required: true, customEmail: true },
             password: {
@@ -176,34 +195,47 @@ function simpan(id) {
                 },
                 equalTo: "#password"
             }
-        },
+        } : { 'group[]': { required: true } },
         submitHandler: function () {
-            if (canModifyUsers && typeof formCek !== 'undefined' && !formCek.isChanged()) return false;
+            if (!currentPostUrl || saving || (formCek && !formCek.isChanged())) return false;
 
-            const fields = $formData.serializeArray();
-            if (!canModifyUsers && groupState !== null) {
-                fields.push({name: "group_state", value: groupState});
-            }
+            const groups = $formData.find('#group').val();
+            if (!canModifyUsers && (!groupState || !groups?.length)) return false;
+            const fields = canModifyUsers ? $formData.serializeArray() : [
+                {name: 'id', value: $formData.find('#id').val()},
+                {name: 'group_state', value: groupState},
+                ...groups.map(value => ({name: 'group[]', value}))
+            ];
+            const label = $btnSubmit.text();
+            saving = true;
             CirebonwebForm.Fetch(currentPostUrl, fields, "POST", {
                 before_call: function () {
                     $btnSubmit.attr("disabled", true).html('<span class="spinner-border spinner-border-sm mr-1"></span> Loading...');
-                },
-                after_call: function () {
-                    $btnSubmit.attr("disabled", false).html("Submit");
                 }
             })
                 .done(function (response) {
                     if (!response.success) return;
+                    saving = false;
                     $modalDiv.modal("hide");
                     CirebonwebForm.Sukses(response.messages).then(() => {
                         $tabelData.DataTable().ajax.reload(null, false);
                         $statContainer.CirebonwebStat("refresh");
                     });
+                })
+                .fail(function (xhr) {
+                    if (!canModifyUsers && (xhr.status === 403 || xhr.status === 409)) {
+                        saving = false;
+                        $modalDiv.modal('hide');
+                        $tabelData.DataTable().ajax.reload(null, false);
+                    }
+                })
+                .always(function () {
+                    saving = false;
+                    $btnSubmit.prop('disabled', !currentPostUrl).text(label);
                 });
             return false;
         }
     }));
-    validatorSiap = true;
 }
 
 function cekpwd() {
@@ -219,6 +251,7 @@ function cekpwd() {
 }
 
 function updateStatus(select, iduser) {
+    if (!canModifyUsers) return;
     const active = select.value;
     CirebonwebForm.Fetch(CrbMenu.url("vendor.user-list", "update-status"), { iduser: iduser, active: active }, "POST", {})
         .done(function (res) {
@@ -247,7 +280,7 @@ $(function () {
             search: { return: true },
             dom: "Blfrtip",
             buttons: [
-                { text: "Add", enabled: canModifyUsers, action: () => { if (canModifyUsers) simpan(); } },
+                ...(canModifyUsers ? [{ text: 'Add', action: () => simpan() }] : []),
                 { extend: "excelHtml5", exportOptions: { columns: ":not(.no-export)" } },
                 {
                     text: "Reload",
@@ -274,10 +307,10 @@ $(function () {
     $(document).on('change', '#filter_active', () => CirebonwebTable.Reload());
 
     $modalDiv
-        .on('shown.bs.modal', function () { formCek.resetInitial(); })
+        .on('shown.bs.modal', function () { formCek?.resetInitial(); })
+        .on('hide.bs.modal', function (event) { if (saving) event.preventDefault(); })
         .on('hidden.bs.modal', function () {
-            CirebonwebForm.Reset(this);
-            $formData.find("#id").val("");
-            aturFieldGrup(defaultCanManageGroup, [], defaultGroupOptions);
+            ++dialogRequest;
+            resetDialog();
         });
 })

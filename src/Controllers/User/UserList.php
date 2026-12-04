@@ -188,11 +188,12 @@ class UserList extends BaseController
 
     public function index()
     {
+        $legacy = crb_access_version() === 1;
         return view('Cirebonweb\user\user_list', [
             'navigasi'          => 'vendor &nbsp;',
-            'groupOptions'      => $this->grupYangBolehDitetapkan(),
-            'groupOptionLabels' => $this->opsiGrupYangBolehDitetapkan(),
-            'canManageGroup'    => $this->dapatKelolaGrup(),
+            'groupOptions'      => $legacy ? $this->grupYangBolehDitetapkan() : [],
+            'groupOptionLabels' => $legacy ? $this->opsiGrupYangBolehDitetapkan() : [],
+            'canManageGroup'    => $legacy && $this->dapatKelolaGrup(),
         ]);
     }
 
@@ -203,6 +204,9 @@ class UserList extends BaseController
         }
 
         $id = $this->request->getPost('id');
+        if (crb_access_version() !== 1) {
+            $id = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        }
         if (! $id || ! is_numeric($id)) {
             return $this->json(false, 'ID tidak valid', null, 400);
         }
@@ -268,25 +272,31 @@ class UserList extends BaseController
     protected function dataTabel(\stdClass $row): array
     {
         $encrypter = service('encrypter');
+        $legacy = crb_access_version() === 1;
+        $legacyWrite = $legacy && UserAudit::allowsUncoveredWriter();
+        $id = (int) $row->id;
 
-        $statusDropdown = '<select class="form-select form-select-sm" onchange="updateStatus(this, ' . $row->id . ')">';
+        $statusControl = $legacyWrite && (int) auth()->id() !== $id
+            ? ' onchange="updateStatus(this, ' . $id . ')"' : ' disabled';
+        $statusDropdown = '<select aria-label="Status akun" class="form-select form-select-sm"' . $statusControl . '>';
         $statusDropdown .= '<option value="1"' . ($row->active ? ' selected' : '') . '>Aktif</option>';
         $statusDropdown .= '<option value="0"' . (!$row->active ? ' selected' : '') . '>Non Aktif</option>';
         $statusDropdown .= '</select>';
 
         $idUser = base64_encode($encrypter->encrypt($row->id));
-        $aksi = '<div class="btn-group" role="group"><a class="btn btn-sm btn-dark" type="button" onclick="simpan(' . $row->id . ')">edit</a>';
-        $aksi .= '<a href="' . base_url('profil/?id=') . urlencode($idUser) . '" class="btn btn-sm btn-success" role="button">profil</a></div>';
-        if (crb_access_version() !== 1) {
-            $statusDropdown = str_replace(' onchange="updateStatus(this, ' . $row->id . ')"', ' disabled', $statusDropdown);
-            $target = crb_access_action('vendor.user-list', 'kelola', 'users.edit') ? auth()->getProvider()->findById((int) $row->id) : null;
-            $aksi = $target !== null && $this->delegatedOptions($target) !== []
-                ? '<button type="button" class="btn btn-sm btn-dark" onclick="simpan(' . (int) $row->id . ')">Ubah grup</button>'
-                : '<button type="button" class="btn btn-sm btn-dark" disabled>edit</button>';
-            if (aksesModul('profil', 'lihat') && ((int) auth()->id() === (int) $row->id || aksesModul('profil.lintas', 'lihat'))) {
-                $aksi .= '<a href="' . base_url('profil/?id=') . urlencode($idUser) . '" class="btn btn-sm btn-success">profil</a>';
+        $aksi = '<div class="btn-group" role="group">';
+        if ($legacyWrite) {
+            $aksi .= '<button type="button" class="btn btn-sm btn-dark" onclick="simpan(' . $id . ')">edit</button>';
+        } elseif (! $legacy && crb_access_action('vendor.user-list', 'kelola', 'users.edit')) {
+            $target = auth()->getProvider()->findById($id);
+            if ($target !== null && $this->delegatedOptions($target) !== []) {
+                $aksi .= '<button type="button" class="btn btn-sm btn-dark" onclick="simpan(' . $id . ')">Ubah grup</button>';
             }
         }
+        if ($legacy || (aksesModul('profil', 'lihat') && ((int) auth()->id() === $id || aksesModul('profil.lintas', 'lihat')))) {
+            $aksi .= '<a href="' . base_url('profil/?id=') . urlencode($idUser) . '" class="btn btn-sm btn-success" role="button">profil</a>';
+        }
+        $aksi .= '</div>';
 
         $groupKeys   = array_values(array_filter(array_map('trim', explode(',', (string) ($row->group ?? '')))));
         $groupsConfig = config('AuthGroups')->groups ?? [];

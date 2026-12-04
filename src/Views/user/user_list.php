@@ -1,4 +1,10 @@
 <?= $this->extend('layout/template') ?>
+<?php
+$legacy = crb_access_version() === 1;
+$canModifyUsers = $legacy && \Cirebonweb\Libraries\UserAudit::allowsUncoveredWriter()
+    && crb_access_action('vendor.user-list', 'kelola');
+$canOpenUserForm = $legacy ? $canModifyUsers : crb_access_action('vendor.user-list', 'kelola', 'users.edit');
+?>
 
 <?= $this->section('css') ?>
 <?= $this->include('plugin/css_tabel') ?>
@@ -84,6 +90,7 @@
     </div>
 </section>
 
+<?php if ($canOpenUserForm): ?>
 <div id="modal-div" class="modal fade" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" style="width: 370px;">
         <div class="modal-content">
@@ -97,6 +104,7 @@
 
                     <div class="row">
                         <div class="col-12">
+                            <?php if ($legacy): ?>
                             <div class="mb-4">
                                 <label for="username">Nama Lengkap <span class="text-danger">*</span></label>
                                 <div class="input-group">
@@ -137,8 +145,11 @@
                                 </div>
                             </div>
 
+                            <?php else: ?>
+                            <p>Pengguna: <strong id="groupTarget"></strong></p>
+                            <?php endif; ?>
                             <div class="mb-3" id="groupField">
-                                <label for="password_confirm">Hak Akses <span class="text-danger">*</span></label>
+                                <label for="group"><?= $legacy ? 'Hak Akses' : 'Grup' ?> <span class="text-danger">*</span></label>
                                 <div class="form-group">
                                     <?php
                                     $rawGroupOptions = $groupOptions ?? [];
@@ -184,7 +195,7 @@
                     </div>
 
                     <div class="modal-footer">
-                        <button type="submit" id="btnSubmit" class="btn btn-primary mr-1 float-right" <?= crb_access_action('vendor.user-list', 'kelola', crb_access_version() === 1 ? null : 'users.edit') ? '' : 'disabled' ?>>Simpan</button>
+                        <button type="submit" id="btnSubmit" class="btn btn-primary mr-1 float-right" disabled>Simpan</button>
                         <button type="button" id="btnClose" class="btn btn-danger float-right" data-dismiss="modal">Batal</button>
                     </div>
                 </div>
@@ -192,6 +203,7 @@
         </div>
     </div>
 </div>
+<?php endif; ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('js') ?>
@@ -200,7 +212,7 @@
 <script src="<?= versi('plugin/select2/select2.min.js') ?>" defer></script>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
-        const canModifyUsers = <?= json_encode(crb_access_version() === 1) ?>;
+        const canModifyUsers = <?= json_encode($canModifyUsers) ?>;
         <?= file_get_contents(__DIR__ . '/user_list.js') ?>
     });
 </script>
