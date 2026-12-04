@@ -1,6 +1,6 @@
 # Pekerjaan sementara — Revisi arsitektur hak akses CORE
 
-Status: HA-03C2B2(a) regresi off dan restore populated terbatas diterima; reotorisasi, deadlock, rehash/event, disposal koneksi dan negative control restore masih terbuka; B2(b) tertutup. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
+Status: Penyederhanaan pengelolaan sesi CORE diterima fungsional terbatas; koreksi metadata remember dan respons cache serta regresi minimum tersisa. HA-03C2B2(a) tetap terbuka, epoch off, B2(b) tertutup. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
 
 ## 1. Baseline dan aturan kolaborasi
 
@@ -651,6 +651,17 @@ Baseline keputusan [CORE `b437581`](https://github.com/cirebonweb/core/commit/b4
 | PHPUnit CORE | **59 tes / 115 assertion lulus per pasangan** Shield/Settings `1.5.0/2.4.0` dan `1.4.0/2.2.0`. Pasangan minimum tidak diuji melalui HTTP pada checkpoint ini. Lint PHP, parsing PowerShell, dan `git diff --check` lulus. |
 
 Pencabutan dibatasi pada CI4 `DatabaseHandler` dengan tabel sesi CORE, koneksi MySQLi bersama, dan tabel InnoDB. APP dengan storage, provider, atau override lain tidak tercakup bukti HTTP ini. Baris sesi tanpa metadata user ID, request yang sudah berjalan, pemulihan snapshot, pending action, dan token non-session tidak dicakup oleh jaminan logout global ini. Tidak ada uji keamanan yang dihentikan yang diulang. Auth epoch tetap `off`; implementasi, kontrak keamanan, acceptance B2(a), status B2(b), dan roadmap tidak berubah. Tidak ada perubahan Portal MA, release, atau rollout. Berhenti untuk evaluasi GPT Chat.
+
+
+#### Evaluasi GPT Chat — 5 Desember 2026
+
+Implementasi penyederhanaan sesi diterima secara fungsional terbatas berdasarkan CORE `e2554a05c13a6184fe019e2227869cebbe8939ba`, laporan `0e29c06783d678aaf970ac38c8ec3c2d3adc2c27`, dan APP `34f41dddf1fc649aeda4c4ebae2b2b685df9cd34`. Diff empat file runtime CORE dan tiga file APP diperiksa, termasuk helper/filter legacy, Profil, UserList, AuthSesiLibrari, model sesi, route dan skrip normal; tidak ada rerun runtime GPT Chat. Terima hasil 43 cek HTTP normal, 7 legacy dan 44 v2 pada pasangan utama, serta PHPUnit 59/115 per pasangan sesuai laporan. Tidak ada tabel, driver, library baru atau perluasan route. Native Shield tetap fondasi. Lingkup purge terbatas pada sesi terdaftar dan remember-me di storage yang didukung; bukan jaminan epoch. Tidak ada acceptance B2(a) atau izin B2(b).
+
+**Koreksi minimum sebelum penutupan perbaikan fungsi normal:**
+1. `Profil::getPerangkat()` menentukan ikon remember dari nullable `remember_id`, sedangkan `AuthSesiLibrari::cabutSesi()` mempertahankan baris sesi pemanggil tanpa menyelaraskan metadata saat seluruh remember token dicabut. Selaraskan metadata sesi pemanggil pada transaksi yang sama; pastikan tampilan perangkat tidak menyatakan remember masih aktif setelah aksi, tanpa mengubah sesi aktif. Jangan menambah DDL.
+2. `UserList::updateStatus()` melakukan cache invalidation sesudah commit tetapi masih di catch yang melaporkan kegagalan perubahan status. Pisahkan penanganan kegagalan cache dari hasil transaksi, catat error tanpa menyatakan database rollback bila sudah commit. Pertahankan kontrak respons, gate audit/v2 dan policy APP.
+3. Jalankan regresi fungsi normal yang terdampak pada pasangan utama dan suite normal HTTP pada pasangan minimum Shield/Settings 1.4.0/2.2.0. Verifikasi tampilan/metadata remember, validasi input biasa, akun pemanggil dan pembanding; pastikan batas pengelolaan status legacy mengikuti policy APP yang berlaku. Tes utama sebelumnya memakai superadmin; tidak mengklaim seluruh policy administrator terbatas telah teruji. Jika ada kekurangan policy yang memerlukan keputusan baru, laporkan, jangan menetapkan matriks diam-diam. Lint, diff check dan suite unit relevan. Tidak perlu mengulang pengujian HA-03 yang tidak terdampak atau aktivitas yang dihentikan.
+4. Gunakan APP lab disposable, epoch off, pertahankan bukti sebelumnya. Commit terpisah CORE/APP dan laporan pada bagian yang sama. Tidak mengubah skema, kontrak epoch, Portal MA, release/tag atau rollout. Setelah perbaikan normal diterima, pemilik perlu memutuskan apakah persyaratan revokasi yang lebih kuat dipertahankan atau epoch dijadikan kandidat eksperimen tertunda dengan batas jaminan eksplisit; jangan menghapus, mengaktifkan, menutup B2(a) atau membuka B2(b) secara otomatis. Tidak ada pengubahan roadmap saat evaluasi ini.
 
 ## 6. Penutupan dokumen sementara
 
