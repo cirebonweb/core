@@ -1,6 +1,6 @@
 # Pekerjaan sementara — Revisi arsitektur hak akses CORE
 
-Status: Penyederhanaan pengelolaan sesi normal dan koreksi minimum diterima teknis terbatas; menunggu keputusan pemilik tentang revisi roadmap. HA-03C2B2(a) tetap terbuka, epoch off, B2(b) tertutup. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
+Status: Penyederhanaan sesi normal diterima teknis terbatas. Revisi roadmap disetujui 5 Desember 2026 (CORE-20261205-01): prioritas fasilitas utama, evaluasi dependensi C2A/C3 berikutnya; eksperimen B2(a) ditunda belum lulus, epoch off, B2(b) tertutup. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
 
 ## 1. Baseline dan aturan kolaborasi
 
@@ -55,9 +55,9 @@ Format list group nonkosong adalah singkatan Kelola; bentuk eksplisit kelola jug
 | HA-03A | User List terbatas, delegasi group tanpa grant, koreksi HA-02 dan hardening template (laporan asal HA-03) | Diterima sebagai kandidat terbatas |
 | HA-03B | Desain lifecycle akun, delegasi group bergrant, permission individual, user_log dan verifikasi freshness | Diterima teknis; kontrak disetujui pemilik |
 | HA-03C1 | Fondasi user_log, migration additive, service dan audit atomik mutasi HA-03A | Diterima teknis; audit terbatas |
-| HA-03C2 | C2A service grant, C2B1 proof of concept, C2B2 native epoch/lifecycle, C2C credential/recovery | B2(a) scope password/session disetujui; penyelesaian acceptance aktif; B2(b) tertutup |
-| HA-03C3 | UI riwayat, hardening, regresi dan publish | Menunggu evaluasi C2 |
-| HA-04 | Troubleshooting production opsional CORE: rancang kontrak dan implementasi setelah persetujuan rinci | Menunggu |
+| HA-03C2 | C2A service grant, C2B status/sesi dan eksperimen epoch/lifecycle, C2C credential/recovery | C2A prioritas evaluasi dependensi; sesi normal diterima terbatas; B2(a) ditunda belum lulus, epoch off, B2(b) tertutup; C2C hanya bagian independen setelah review |
+| HA-03C3 | UI riwayat, hardening, regresi dan publish | Prioritas bagian independen setelah evaluasi dependensi C2 |
+| HA-04 | Troubleshooting production opsional CORE: rancang kontrak dan implementasi setelah persetujuan rinci | Evaluasi terpisah; bukan prioritas kandidat saat ini |
 | HA-05 | Uji APP bersih, regresi kompatibilitas Portal MA terisolasi, review publish/dependency, rilis kandidat stabil, konsolidasi dokumentasi permanen dan hapus file sementara setelah izin | Menunggu |
 
 Tidak mengaktifkan kebijakan baru pada APP produksi/APP nyata sampai HA-02/03 dan tes keamanan terkait lolos. Jika ada temuan blocker pada legacy, laporkan dan usulkan koreksi prioritas; jangan memperluas tahap secara sepihak.
@@ -678,7 +678,18 @@ Pekerjaan penyederhanaan sesi normal diterima teknis terbatas dan koreksi minimu
 
 Batas: fixture menautkan remember_id untuk membuktikan transisi ON/OFF, bukan pengisian metadata login native. Temuan indikator login dicatat sebagai koreksi tampilan terpisah pada regresi profil berikutnya; jangan menyimpulkan seluruh sesi terpetakan. Cabang exception cache diterima berdasarkan source, bukan fault runtime; cakupan administrator terbatas, override dan storage di luar kontrak belum lengkap. Tidak ada klaim bebas bug atau kesiapan produksi. Temuan otorisasi target legacy tetap pada daftar audit yang sudah ada.
 
-**Usulan untuk keputusan pemilik (belum disetujui):** pisahkan jalur utama fasilitas hak akses reusable dari eksperimen epoch. Pertahankan epoch off dan bukti/implementasinya tanpa mengklaim acceptance B2(a); jangan lanjut pengujian yang terinterupsi. Evaluasi dependensi C2/C3 agar fitur independen dapat diselesaikan setelah persetujuan revisi roadmap; lifecycle v2 yang memerlukan jaminan revokasi lama, credential/recovery dan writer yang belum memenuhi kontrak tetap tertutup. Penundaan epoch bukan penghapusan kontrak, bukan izin membuka lifecycle dengan purge sebagai pengganti setara. Kandidat demo terisolasi dapat dipertimbangkan setelah cakupan fitur, batas mutasi dan pengujian HA-05 disepakati. HA-04 opsional dapat dipertimbangkan terpisah. Tidak ada izin release, integrasi main Portal, rollout atau tahap berikutnya dari penerimaan ini.
+**Usulan saat evaluasi (historis; disetujui melalui keputusan berikutnya):** pisahkan jalur utama fasilitas hak akses reusable dari eksperimen epoch. Pertahankan epoch off dan bukti/implementasinya tanpa mengklaim acceptance B2(a); jangan lanjut pengujian yang terinterupsi. Evaluasi dependensi C2/C3 agar fitur independen dapat diselesaikan setelah persetujuan revisi roadmap; lifecycle v2 yang memerlukan jaminan revokasi lama, credential/recovery dan writer yang belum memenuhi kontrak tetap tertutup. Penundaan epoch bukan penghapusan kontrak, bukan izin membuka lifecycle dengan purge sebagai pengganti setara. Kandidat demo terisolasi dapat dipertimbangkan setelah cakupan fitur, batas mutasi dan pengujian HA-05 disepakati. HA-04 opsional dapat dipertimbangkan terpisah. Tidak ada izin release, integrasi main Portal, rollout atau tahap berikutnya dari penerimaan ini.
+
+
+#### Keputusan pemilik — revisi roadmap CORE (CORE-20261205-01)
+
+**5 Desember 2026 — disetujui pemilik melalui percakapan Arsitektur CORE, menanggapi usulan pada evaluasi `cbe0e43`.** Prioritaskan fasilitas reusable yang diperlukan, gunakan native CI4/Shield, hindari redundansi dan kompleksitas yang tidak diperlukan.
+
+- Jalur utama: finalisasi User List, multi-group, Tidak Akses/Lihat/Kelola, permission khusus, user_log, profil dan kompatibilitas; gunakan kembali hasil yang telah diterima. HA-03C2A menjadi prioritas evaluasi dependensi berikutnya, diikuti bagian C2C/C3 yang independen. Penyederhanaan sesi normal diterima terbatas pada storage yang didukung.
+- Eksperimen auth epoch (HA-03C2B2(a)): ditunda, tetap off, tidak dinyatakan lulus. Pertahankan source, DDL, bukti dan blocker; jangan ulang aktivitas yang dihentikan. B2(b) dan operasi lifecycle/credential/recovery yang memerlukan jaminan revokasi lebih kuat tetap tertutup sampai kontrak dan bukti terpenuhi atau keputusan pemilik berikutnya. Penundaan bukan penggantian jaminan epoch dengan purge, bukan penghapusan kontrak lifecycle atau audit. HA-04 opsional dievaluasi terpisah.
+- HA-05: target uji APP bersih dan compatibility kandidat demo terisolasi dengan cakupan eksplisit. Jangan melepas guard, audit atau otorisasi yang ada demi menyelesaikan kandidat. Tidak ada izin release, rollout, upgrade/integrasi main Portal atau pembukaan tahap 10. Gerbang COORD-01/03/04 tetap berlaku. Penomoran tahap lama dan laporan historis dipertahankan; tabel §3 merupakan prioritas aktif.
+
+**Pekerjaan berikutnya — evaluasi dependensi dan rancangan finalisasi HA-03C2A/C3 (belum membuka mutasi baru):** Cline membaca source aktual dan menyusun inventaris singkat fasilitas yang sudah berfungsi, kekurangan dan dependensi terhadap epoch/audit/lifecycle. Periksa service grant, User List, policy APP/Shield, gate audit, pembaca user_log, profil dan route/UI. Bedakan fitur yang dapat diselesaikan pada epoch off, fitur yang harus tetap tertutup, serta koreksi minimum; gunakan bukti pengujian sebelumnya dan hindari pengulangan. Evaluasi juga temuan indikator remember saat login sebagai isu profil, bukan perluasan autentikasi. Usulkan urutan paket kecil dan kriteria uji fungsi normal/regresi di APP lab. Laporkan ke GPT Chat sebelum perubahan runtime atau pembukaan route. Jangan mengubah keputusan delegasi, lifecycle, kredensial atau policy bisnis tanpa persetujuan; tidak membuat tabel/library baru tanpa kebutuhan yang terbukti.
 
 ## 6. Penutupan dokumen sementara
 
