@@ -1,6 +1,6 @@
 # Pekerjaan sementara — Revisi arsitektur hak akses CORE
 
-Status: Penyederhanaan sesi normal diterima teknis terbatas. Revisi roadmap disetujui 5 Desember 2026 (CORE-20261205-01): prioritas fasilitas utama, finalisasi minimum C2A internal diterima terbatas, C3 User List/UI diterima terbatas, kontrak User Log per target disetujui, implementasi berikutnya; eksperimen B2(a) ditunda belum lulus, epoch off, B2(b) tertutup. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
+Status: Penyederhanaan sesi normal diterima teknis terbatas. Revisi roadmap disetujui 5 Desember 2026 (CORE-20261205-01): prioritas fasilitas utama, finalisasi minimum C2A internal diterima terbatas, C3 User List/UI diterima terbatas, kontrak User Log per target disetujui, implementasi dijeda untuk audit ulang cakupan atas permintaan pemilik; eksperimen B2(a) ditunda belum lulus, epoch off, B2(b) tertutup. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
 
 ## 1. Baseline dan aturan kolaborasi
 
@@ -762,6 +762,15 @@ Usulan tampilan: waktu dengan zona waktu APP yang jelas, jenis perubahan, ringka
 **Paket implementasi:** gunakan satu controller/pembaca dan tampilan per target, dengan pintu masuk profil sendiri dan aksi User List sesuai akses. Gunakan UserLogRepository dan komponen yang tersedia, tanpa tabel atau repository duplikat. Terapkan kontrak akses dan redaksi yang disetujui; route baru hanya baca-saja dan opt-in v2, tanpa perubahan legacy atau pembukaan writer. Pertahankan pemisahan dari auth_logins dan audit bisnis. Gunakan konfigurasi policy APP lab sintetis untuk membuktikan cakupan, bukan menetapkan policy produksi. Uji fungsi normal: riwayat sendiri/lintas akun sesuai policy, tidak tersedianya fitur saat belum dikonfigurasi, filter tanggal/jenis, pagination 25 dengan urutan stabil, redaksi, keadaan kosong/kegagalan baca yang berbeda, no-store, dan regresi UI profil/User List/Riwayat Login yang terdampak. Gunakan dependency stabil terbaru sesuai DEP-20261205-01, runtime disposable dan schema dummy baru yang terverifikasi. Catat hasil aktual dan batas verifikasi; tidak perlu mengulang pengujian paket yang tidak terdampak atau aktivitas yang sebelumnya dihentikan.
 
 Epoch off; editor grant, lifecycle v2 dan operasi kredensial/recovery yang masih tertutup tidak dibuka. Tidak ada izin ekspor, hapus/reset, penambahan writer, perubahan skema, integrasi Portal MA, release atau rollout. Commit CORE/APP terpisah, push, catat laporan pada dokumen ini dan berhenti untuk evaluasi GPT Chat.
+
+
+#### Audit ulang cakupan user_log — 5 Desember 2026
+
+Pemilik menyampaikan prompt implementasi C3 User Log belum diserahkan ke Cline CORE dan meminta audit ulang isi tabel dahulu. **Tunda pelaksanaan prompt User Log sampai evaluasi cakupan selesai dan pemilik memberi arahan lanjut.** CORE-20261205-02 tetap tercatat sebagai keputusan konsep, tidak dibatalkan atau direvisi diam-diam.
+
+Audit statis GPT Chat pada CORE `78fd9f7bd0df00281fda59e2465b19d57034ae1a`: migration BuatUserLog berisi sembilan kolom, PK dan dua indeks waktu, InnoDB tanpa FK. UserAudit hanya menulis groups.changed, permissions.changed dan grants.changed, payload versi 1 berupa daftar identifier grup/direct permission sebelum-sesudah; actor_type saat ini user. Writer tercakup: updateDelegatedGroups v2 saat userAuditEnabled, dan UserGrantAdministration::replace internal dengan audit wajib. Mutasi sukses dan log satu transaksi; no-op/penolakan bukan event sukses. UserLogRepository pembaca internal per target. Legacy, provisioning, perubahan nama/email/info profil, status, credential/reset, Settings/config, writer eksternal dan histori lengkap lifecycle belum dicatat. Riwayat login/sesi dan transaksi bisnis terpisah.
+
+Kontrak audit HA-03B §6 dan dokumen tambahan kebutuhan §3 memiliki tujuan lebih luas dari writer saat ini, termasuk identitas dan status. UI perubahan akses yang disetujui tidak dengan sendirinya memenuhi tujuan tersebut. Evaluasi kebutuhan praktis dan cakupan kandidat sebelum memulai UI; tidak membuka writer lifecycle/credential atau mengubah schema/retensi/epoch berdasarkan audit ini. Tidak ada query database lokal, pengujian runtime atau perubahan source. Audit APP override/SQL langsung dan AUD-01 lintas repo belum lengkap.
 
 ## 6. Penutupan dokumen sementara
 
