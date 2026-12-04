@@ -1,6 +1,6 @@
 # Pekerjaan sementara — Revisi arsitektur hak akses CORE
 
-Status: Penyederhanaan sesi normal diterima teknis terbatas. Revisi roadmap disetujui 5 Desember 2026 (CORE-20261205-01): prioritas fasilitas utama, finalisasi minimum C2A internal diterima terbatas, C3 User List/UI berikutnya; eksperimen B2(a) ditunda belum lulus, epoch off, B2(b) tertutup. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
+Status: Penyederhanaan sesi normal diterima teknis terbatas. Revisi roadmap disetujui 5 Desember 2026 (CORE-20261205-01): prioritas fasilitas utama, finalisasi minimum C2A internal diterima terbatas, C3 User List/UI diterima terbatas, rancangan User Log per target berikutnya; eksperimen B2(a) ditunda belum lulus, epoch off, B2(b) tertutup. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
 
 ## 1. Baseline dan aturan kolaborasi
 
@@ -733,6 +733,15 @@ Baseline arahan CORE `33ef9e193285ae43c548fddf9e28295aa00eff32`. Implementasi [C
 | Legacy: HTTP index/tabel dan smoke Edge untuk Add, field akun/kredensial dan kontrol status | 7 cek HTTP + smoke lulus | 7 cek HTTP + smoke lulus |
 
 Lint PHP, cek sintaks Node/PowerShell dan `git diff --check` lulus. Harness APP: `tests/http-c3-user-list.ps1`, `tests/browser-ha02.mjs`, `tests/README.md`. Bukti hanya untuk policy fixture dan permukaan User List; tidak mengubah atau mengklaim cakupan policy APP lain. Tidak ada pengujian paket terdahulu yang tidak terdampak, tabel/library baru, perubahan Portal MA, release atau rollout. User Log per target dan indikator remember saat login tetap paket terpisah. Berhenti untuk evaluasi GPT Chat.
+
+
+#### Penerimaan C3 User List dan arahan User Log — GPT Chat, 5 Desember 2026
+
+Paket C3 pertama diterima teknis terbatas berdasarkan CORE `de6500bcca4106bd08c7890674e56d0b4826f426`, laporan `97810a90c086310154b285a8231d7d454a37469b` dan APP `27f516a007aba742f4bc2a254a362dc544f10a74`. Diff controller/view/JS dan harness HTTP diperiksa; hasil runtime berasal dari Cline: 33 HTTP C3, Edge v2, 7 HTTP legacy dan smoke Edge legacy lulus per pasangan. Form v2 hanya perubahan grup terdelegasi, tanpa field kredensial, status read-only, backend/policy tetap. Route tidak bertambah. Kontrol yang tidak tersedia pada User List disembunyikan oleh implementasi ini; penerimaan tidak mengubah standar UI umum untuk modul lain. Penanganan 403/409 pada browser baru diperiksa statis. Tidak ada perluasan grant editor, lifecycle, data, ekspor atau kesiapan produksi. Paket ini tidak perlu diulang tanpa perubahan terdampak.
+
+**Arahan pemilik tentang dependency — DEP-20261205-01.** Standar lintas repo dicatat pada Hub PEDOMAN.md: gunakan versi stabil terbaru CI4/Shield/Settings, update terarah bila belum terbaru, fallback sementara hanya karena bug/error atau inkompatibilitas terbukti. Verifikasi rilis resmi dan lockfile APP/Portal per 5 Des: 4.7.6/1.5.0/2.4.0 sudah terbaru, tidak perlu update saat ini. Mulai paket berikut gunakan satu pasangan stabil terbaru untuk regresi rutin; kewajiban pasangan minimum dalam instruksi historis tidak lagi menjadi target rutin. Bukti sebelumnya tetap sesuai versi yang diuji. Saat HA-05 selaraskan constraint/support CORE dengan baseline yang benar-benar didukung; jangan mengklaim semua versi lama teruji pada perubahan baru. Epoch tetap off; jangan ubah guard versi eksperimen atau membuka kontrak tertutup. Tidak ada izin upgrade CORE Portal/integrasi/deployment.
+
+**Paket berikut: rancangan minimum User Log per target.** Gunakan UserLogRepository::forUser(), user_log dan komponen UI CORE yang ada. Bedakan audit administrasi akun dari Riwayat Login/auth_logins dan log bisnis. Mulai dengan rancangan baca-saja per target yang dapat dipakai oleh User List dan profil, bukan halaman lintas seluruh akun. Usulkan penempatan UI, modul/permission khusus dan scope sendiri/lintas akun menggunakan mekanisme CORE/Shield serta policy APP yang telah ada; hak membaca profil atau Lihat User List tidak otomatis memberi hak audit. Default deny dan pemeriksaan scope sebelum query, payload yang ditampilkan hanya event yang tercatat/field yang disetujui, redaksi dan no-store, pagination/filter menggunakan repository tunggal. Jangan menambah tabel, writer, ekspor, hapus/reset riwayat, atau permission engine. Jangan membuka route atau mengimplementasikan sebelum GPT Chat mengevaluasi kontrak akses dan rancangan. Catat kebutuhan keputusan pemilik bila scope/permission baru diperlukan. Profil remember saat login tetap paket berikut. HA-05 dan serah terima tetap mengikuti gerbang. Tidak mengubah Portal MA, release atau rollout.
 
 ## 6. Penutupan dokumen sementara
 
