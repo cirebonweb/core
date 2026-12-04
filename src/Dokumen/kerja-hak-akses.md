@@ -1,6 +1,6 @@
 # Pekerjaan sementara — Revisi arsitektur hak akses CORE
 
-Status: Penyederhanaan sesi normal diterima teknis terbatas. Revisi roadmap disetujui 5 Desember 2026 (CORE-20261205-01): prioritas fasilitas utama, finalisasi minimum C2A internal diterima terbatas, C3 User List/UI diterima terbatas, rancangan User Log per target berikutnya; eksperimen B2(a) ditunda belum lulus, epoch off, B2(b) tertutup. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
+Status: Penyederhanaan sesi normal diterima teknis terbatas. Revisi roadmap disetujui 5 Desember 2026 (CORE-20261205-01): prioritas fasilitas utama, finalisasi minimum C2A internal diterima terbatas, C3 User List/UI diterima terbatas, kontrak User Log per target disetujui, implementasi berikutnya; eksperimen B2(a) ditunda belum lulus, epoch off, B2(b) tertutup. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
 
 ## 1. Baseline dan aturan kolaborasi
 
@@ -744,7 +744,7 @@ Paket C3 pertama diterima teknis terbatas berdasarkan CORE `de6500bcca4106bd08c7
 **Paket berikut: rancangan minimum User Log per target.** Gunakan UserLogRepository::forUser(), user_log dan komponen UI CORE yang ada. Bedakan audit administrasi akun dari Riwayat Login/auth_logins dan log bisnis. Mulai dengan rancangan baca-saja per target yang dapat dipakai oleh User List dan profil, bukan halaman lintas seluruh akun. Usulkan penempatan UI, modul/permission khusus dan scope sendiri/lintas akun menggunakan mekanisme CORE/Shield serta policy APP yang telah ada; hak membaca profil atau Lihat User List tidak otomatis memberi hak audit. Default deny dan pemeriksaan scope sebelum query, payload yang ditampilkan hanya event yang tercatat/field yang disetujui, redaksi dan no-store, pagination/filter menggunakan repository tunggal. Jangan menambah tabel, writer, ekspor, hapus/reset riwayat, atau permission engine. Jangan membuka route atau mengimplementasikan sebelum GPT Chat mengevaluasi kontrak akses dan rancangan. Catat kebutuhan keputusan pemilik bila scope/permission baru diperlukan. Profil remember saat login tetap paket berikut. HA-05 dan serah terima tetap mengikuti gerbang. Tidak mengubah Portal MA, release atau rollout.
 
 
-#### Evaluasi rancangan minimum User Log — GPT Chat, 5 Desember 2026 (usulan, menunggu persetujuan pemilik)
+#### Evaluasi rancangan minimum User Log — GPT Chat, 5 Desember 2026 (usulan awal, disetujui pada keputusan berikutnya)
 
 Rancangan Cline berdasarkan CORE `8784d2c12e5504267045721995b79211586e17d9` dan APP `27f516a007aba742f4bc2a254a362dc544f10a74` dinilai layak secara konsep. GPT Chat memeriksa UserLogRepository, UserAudit, helper dan CrbRoutes; belum ada runtime atau implementasi baru.
 
@@ -752,7 +752,16 @@ Usulan kontrak: satu halaman baca-saja per target dengan pintu masuk profil send
 
 Usulan tampilan: waktu dengan zona waktu APP yang jelas, jenis perubahan, ringkasan group/direct permission ditambah/dicabut; actor ID tidak ditampilkan untuk riwayat sendiri, hanya untuk pembaca lintas akun yang diizinkan sesuai persetujuan pemilik. Tidak menampilkan email/profil pelaku atau payload mentah. Validasi payload v1 dan field per action, gunakan identifier historis yang valid meski sudah tidak terdaftar; label saat ini hanya bantuan tampilan, bukan snapshot historis. Detail asing/malformed tidak ditafsirkan, tampilkan keterangan tidak tersedia. Filter jenis/rentang tanggal, 25 entri per halaman, terbaru dahulu dan cursor repository; konversi batas tanggal lokal ke UTC inklusif-eksklusif. No-store; jangan gunakan PageCache. Bedakan hasil kosong dari kegagalan pembacaan/schema. Jangan mengklaim seluruh histori akun sudah tercatat. Tidak menambah tabel, writer, repository duplikat, ekspor, hapus/reset, atau sistem permission baru. Baseline dependency mengikuti DEP-20261205-01.
 
-**Menunggu persetujuan pemilik** atas nama modul/permission, hak baca sendiri yang eksplisit, lintas akun melalui policy APP dengan default deny, dan redaksi actor ID. Pemetaan group bisnis tetap keputusan APP/manajemen terpisah; fixture boleh diusulkan setelah kontrak diterima. Belum ada izin membuka route atau implementasi. Epoch off, gate lifecycle/editor grant dan COORD-01/03/04 tetap.
+**Status evaluasi awal:** usulan ini telah memperoleh persetujuan pemilik sebagaimana keputusan CORE-20261205-02 di bawah.
+
+
+#### Keputusan pemilik — User Log per target (CORE-20261205-02)
+
+5 Desember 2026: pemilik menyetujui rancangan pada commit `9a91e946c0c54a50472c57eb16e86002dc88af39`, mencakup riwayat sendiri dan lintas pengguna sesuai policy APP serta ketentuan redaksi yang diusulkan. Kontrak pada evaluasi di atas menjadi acuan implementasi C3 User Log. Modul `vendor.user-log`, Lihat + permission Shield `users.audit.read`, default deny, opt-in v2, scope eksplisit lintas akun, actor ID hanya untuk pembaca lintas akun yang berwenang. Pemetaan group produksi tetap keputusan APP/manajemen terpisah.
+
+**Paket implementasi:** gunakan satu controller/pembaca dan tampilan per target, dengan pintu masuk profil sendiri dan aksi User List sesuai akses. Gunakan UserLogRepository dan komponen yang tersedia, tanpa tabel atau repository duplikat. Terapkan kontrak akses dan redaksi yang disetujui; route baru hanya baca-saja dan opt-in v2, tanpa perubahan legacy atau pembukaan writer. Pertahankan pemisahan dari auth_logins dan audit bisnis. Gunakan konfigurasi policy APP lab sintetis untuk membuktikan cakupan, bukan menetapkan policy produksi. Uji fungsi normal: riwayat sendiri/lintas akun sesuai policy, tidak tersedianya fitur saat belum dikonfigurasi, filter tanggal/jenis, pagination 25 dengan urutan stabil, redaksi, keadaan kosong/kegagalan baca yang berbeda, no-store, dan regresi UI profil/User List/Riwayat Login yang terdampak. Gunakan dependency stabil terbaru sesuai DEP-20261205-01, runtime disposable dan schema dummy baru yang terverifikasi. Catat hasil aktual dan batas verifikasi; tidak perlu mengulang pengujian paket yang tidak terdampak atau aktivitas yang sebelumnya dihentikan.
+
+Epoch off; editor grant, lifecycle v2 dan operasi kredensial/recovery yang masih tertutup tidak dibuka. Tidak ada izin ekspor, hapus/reset, penambahan writer, perubahan skema, integrasi Portal MA, release atau rollout. Commit CORE/APP terpisah, push, catat laporan pada dokumen ini dan berhenti untuk evaluasi GPT Chat.
 
 ## 6. Penutupan dokumen sementara
 
