@@ -28,13 +28,13 @@ final class UserLogRepository
             throw new InvalidArgumentException('Invalid user audit scope or filter.');
         }
         $builder = $this->db->table(UserAudit::TABLE)->select(
-            'id, user_id, actor_user_id, actor_type, action, created_at, payload_version, before_data, after_data',
+            'id, user_id, username, aksi, keterangan, sebelum, sesudah, versi, ubah_userid, ubah_username, created_at',
         )->where('user_id', $userId);
         foreach ($filters as $key => $value) {
             match ($key) {
                 'action' => in_array($value, [UserAudit::GROUP_CHANGED, UserAudit::PERMISSION_CHANGED, UserAudit::GRANTS_CHANGED], true)
-                    ? $builder->where('action', $value) : throw new InvalidArgumentException('Invalid audit action.'),
-                'actor_user_id' => UserAudit::validUserId($value) ? $builder->where('actor_user_id', $value) : throw new InvalidArgumentException('Invalid audit actor.'),
+                    ? $builder->where('aksi', $value) : throw new InvalidArgumentException('Invalid audit action.'),
+                'actor_user_id' => UserAudit::validUserId($value) ? $builder->where('ubah_userid', $value) : throw new InvalidArgumentException('Invalid audit actor.'),
                 'from' => $builder->where('created_at >=', self::time($value)),
                 'until' => $builder->where('created_at <', self::time($value)),
             };

@@ -43,7 +43,7 @@ class Email extends BaseController
                 $row->render . ' detik',
                 $row->status ? '✅ Berhasil' : '❌ Gagal',
                 $row->error ? $row->error : '-',
-                $row->dibuat
+                $row->created_at
             ];
         });
 

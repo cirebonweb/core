@@ -194,12 +194,11 @@ class EmailLibrari
             'render'   => number_format($waktuRender, 2),
             'status'   => $statusKirim,
             'error'    => $pesanError ?: null,
-            'dibuat'   => date('Y-m-d H:i:s')
+            'created_at' => date('Y-m-d H:i:s')
         ];
 
         try {
-            model('Log/LogEmailModel')->insert($data);
-            return true;
+            return model(\Cirebonweb\Models\LogEmailModel::class)->insert($data) !== false;
         } catch (\Throwable $e) {
             log_message('error', 'Gagal insert LogEmailModel: ' . $e->getMessage());
             return false;

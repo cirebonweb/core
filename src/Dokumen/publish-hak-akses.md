@@ -32,8 +32,16 @@ admin lintas akun tidak dibuka oleh kontrak v2 ini.
 
 Audit opt-in (`userAuditEnabled = true`) hanya didukung untuk v2. Omit
 properti pada config lama atau gunakan `false` untuk opt-out; nilai explicit
-invalid tidak memberi izin writer. DDL `user_log` tetap additive pada migrasi
-MySQLi, termasuk saat opt-out; rollback deployment mempertahankan ledger.
+invalid tidak memberi izin writer. CORE-20261205-03 mengubah `user_log` menjadi
+`log_user` dan menyiapkan `log_profil` pada MySQLi, termasuk saat audit opt-out.
+Ambil backup yang teruji, hentikan writer/worker, periksa ledger dan schema,
+lalu jalankan `php spark migrate -n Cirebonweb` bersama pembaruan source APP.
+Jangan jalankan migration publish duplikat dengan `--all`. APP dengan ledger
+lama di namespace `App` harus rekonsiliasi dengan CORE sebelum upgrade.
+Selaraskan model/SQL override dan perbarui `public/vendor/js/page_profil.min.js`
+secara selektif; data sesi sekarang memakai `created_at`, `timestamp` CI4 tetap.
+Waktu lama tidak dikonversi. Jika DDL berhenti di tengah, jangan retry buta atau
+menyetel ledger manual; periksa schema dan pulihkan backup bila perlu.
 Saat opt-in, jangan daftarkan Shield register, magic link atau auth actions;
 gunakan `only => ['login', 'logout']` pada `Auth::routes()`. Jangan panggil
 writer Shield CLI, job/import, hook atau override APP di luar kontrak. Kontrol

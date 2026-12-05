@@ -12,7 +12,7 @@ class LogEmailModel extends Model
     protected $returnType       = 'object';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['admin', 'tipe', 'template', 'email', 'judul', 'render', 'status', 'error', 'dibuat'];
+    protected $allowedFields    = ['admin', 'tipe', 'template', 'email', 'judul', 'render', 'status', 'error', 'created_at'];
 
     protected bool $allowEmptyInserts = false;
     protected bool $updateOnlyChanged = true;
@@ -23,7 +23,7 @@ class LogEmailModel extends Model
     // Dates
     protected $useTimestamps = false;
     protected $dateFormat    = 'datetime';
-    protected $createdField  = 'dibuat';
+    protected $createdField  = 'created_at';
     protected $updatedField  = false;
     protected $deletedField  = false;
 

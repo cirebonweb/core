@@ -117,7 +117,7 @@ class AuthSesiLibrari
         $data = array_merge([
             'user_id'     => auth()->id(),
             'remember_id' => $rememberId,
-            'dibuat'      => Time::now(config('App')->appTimezone)->toDateTimeString()
+            'created_at'      => Time::now(config('App')->appTimezone)->toDateTimeString()
         ], $deviceInfo);
 
         try {

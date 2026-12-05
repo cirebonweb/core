@@ -16,7 +16,7 @@ final class UserAudit
     public const GROUP_CHANGED = 'groups.changed';
     public const PERMISSION_CHANGED = 'permissions.changed';
     public const GRANTS_CHANGED = 'grants.changed';
-    public const TABLE = 'user_log';
+    public const TABLE = 'log_user';
     private bool $ready = false;
 
     public function __construct(private readonly BaseConnection $db)
@@ -54,10 +54,11 @@ final class UserAudit
         $this->assertTransaction();
         $columns = [
             'id' => ['bigint', true, false], 'user_id' => ['int', true, false],
-            'actor_user_id' => ['int', true, true], 'actor_type' => ['varchar', false, false],
-            'action' => ['varchar', false, false], 'created_at' => ['datetime', false, false],
-            'payload_version' => ['smallint', true, false], 'before_data' => ['json', false, true],
-            'after_data' => ['json', false, true],
+            'username' => ['varchar', false, true, 30], 'aksi' => ['varchar', false, false, 48],
+            'keterangan' => ['varchar', false, true, 500], 'sebelum' => ['json', false, true],
+            'sesudah' => ['json', false, true], 'versi' => ['smallint', true, false],
+            'ubah_userid' => ['int', true, true], 'ubah_username' => ['varchar', false, true, 30],
+            'created_at' => ['datetime', false, false],
         ];
         $table = $this->db->prefixTable(self::TABLE);
         if (! $this->db->table(self::TABLE)->select(array_keys($columns))->where('1 = 0', null, false)->get()) {
@@ -74,6 +75,9 @@ final class UserAudit
             'SELECT CONSTRAINT_NAME, CHECK_CLAUSE FROM information_schema.CHECK_CONSTRAINTS'
             . ' WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$table],
         )->getResultArray(), 'CHECK_CLAUSE', 'CONSTRAINT_NAME') : [];
+        if (count($actual) !== count($columns)) {
+            throw new RuntimeException('Incompatible user audit column count.');
+        }
         foreach ($columns as $name => [$type, $unsigned, $nullable]) {
             $field = $actual[$name] ?? [];
             $matchesType = ($field['DATA_TYPE'] ?? '') === $type
@@ -83,7 +87,7 @@ final class UserAudit
                 || str_contains($field['COLUMN_TYPE'], 'unsigned') !== $unsigned
                 || ($field['IS_NULLABLE'] === 'YES') !== $nullable
                 || ($type === 'datetime' && (int) $field['DATETIME_PRECISION'] !== 6)
-                || ($type === 'varchar' && (int) $field['CHARACTER_MAXIMUM_LENGTH'] !== ($name === 'action' ? 48 : 16))
+                || ($type === 'varchar' && (int) $field['CHARACTER_MAXIMUM_LENGTH'] !== $columns[$name][3])
                 || ($name === 'id' && ($field['COLUMN_KEY'] !== 'PRI' || $field['EXTRA'] !== 'auto_increment'))) {
                 throw new RuntimeException('Incompatible user audit schema.');
             }
@@ -101,8 +105,8 @@ final class UserAudit
         foreach ($keys as $key) {
             $indexes[$key['INDEX_NAME']][] = $key['COLUMN_NAME'];
         }
-        if (($indexes['PRIMARY'] ?? []) !== ['id'] || ($indexes['user_log_target_time'] ?? []) !== ['user_id', 'created_at', 'id']
-            || ($indexes['user_log_time'] ?? []) !== ['created_at', 'id']) {
+        if (($indexes['PRIMARY'] ?? []) !== ['id'] || ($indexes['log_user_target_time'] ?? []) !== ['user_id', 'created_at', 'id']
+            || ($indexes['log_user_time'] ?? []) !== ['created_at', 'id']) {
             throw new RuntimeException('Incompatible user audit indexes.');
         }
         $this->ready = true;
@@ -144,10 +148,11 @@ final class UserAudit
             throw new InvalidArgumentException('Invalid group audit event.');
         }
         if (! $this->db->table(self::TABLE)->insert([
-            'user_id' => $target->id, 'actor_user_id' => $actor->id, 'actor_type' => 'user',
-            'action' => $action, 'payload_version' => 1,
+            'user_id' => $target->id, 'username' => $target->username,
+            'ubah_userid' => $actor->id, 'ubah_username' => $actor->username,
+            'aksi' => $action, 'versi' => 1,
             'created_at' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u'),
-            'before_data' => $before, 'after_data' => $after,
+            'sebelum' => $before, 'sesudah' => $after,
         ])) {
             throw new RuntimeException('User audit append failed.');
         }

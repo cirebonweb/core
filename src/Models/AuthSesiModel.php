@@ -12,7 +12,7 @@ class AuthSesiModel extends Model
     protected $returnType       = 'object';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = ['user_id', 'remember_id', 'perangkat', 'os', 'browser', 'dibuat'];
+    protected $allowedFields    = ['user_id', 'remember_id', 'perangkat', 'os', 'browser', 'created_at'];
 
     protected bool $allowEmptyInserts = false;
     protected bool $updateOnlyChanged = true;
@@ -52,7 +52,7 @@ class AuthSesiModel extends Model
     public function getProfil(int $userId, int $perPage, int $expiration)
     {
         return $this->select(
-            'id, ip_address, timestamp, remember_id, perangkat, os, browser, dibuat, UNIX_TIMESTAMP(timestamp) AS timestamp_unix',
+            'id, ip_address, timestamp, remember_id, perangkat, os, browser, created_at, UNIX_TIMESTAMP(timestamp) AS timestamp_unix',
             false
         )
             ->where('user_id', $userId)

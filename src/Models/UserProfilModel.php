@@ -11,8 +11,8 @@ class UserProfilModel extends Model
     protected $returnType = 'object';
     protected $allowedFields = ['user_id', 'perusahaan', 'whatsapp', 'telegram', 'alamat', 'foto'];
     protected $useTimestamps = true;
-    protected $createdField = 'dibuat';
-    protected $updatedField = 'dirubah';
+    protected $createdField = 'created_at';
+    protected $updatedField = 'updated_at';
 
     protected $validationRules = [
         'user_id' => ['label' => 'Id User', 'rules' => 'required|integer'],

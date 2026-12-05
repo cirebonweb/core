@@ -160,8 +160,8 @@ class Profil extends BaseController
             $lastActivity = (int) $s->timestamp_unix;
             $timeAgo = Time::createFromTimestamp($lastActivity, $appTimezone)->humanize();
             $timeAgo = str_replace('"', '', $timeAgo);
-            $s->dibuat = $s->dibuat
-                ? Time::parse($s->dibuat, $appTimezone)->format('d M Y H:i')
+            $s->created_at = $s->created_at
+                ? Time::parse($s->created_at, $appTimezone)->format('d M Y H:i')
                 : 'Tidak diketahui';
 
             if ($s->id === $sesiId) {
