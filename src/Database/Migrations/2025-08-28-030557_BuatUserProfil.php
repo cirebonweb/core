@@ -16,8 +16,8 @@ class BuatUserProfil extends Migration
             'telegram'   => ['type' => 'varchar', 'constraint' => 15, 'null' => true],
             'alamat'     => ['type' => 'varchar', 'constraint' => 100, 'null' => true],
             'foto'       => ['type' => 'varchar', 'constraint' => 255, 'null' => true],
-            'dibuat'     => ['type' => 'datetime'],
-            'dirubah'    => ['type' => 'datetime']
+            'created_at' => ['type' => 'datetime'],
+            'updated_at' => ['type' => 'datetime']
         ]);
         $this->forge->addKey('id', true);
         $this->forge->addForeignKey('user_id', 'users', 'id', 'NO ACTION', 'CASCADE');

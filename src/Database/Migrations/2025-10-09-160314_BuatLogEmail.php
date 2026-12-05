@@ -18,7 +18,7 @@ class BuatLogEmail extends Migration
             'render'   => ['type' => 'float', 'constraint' => '8,2'], // Waktu proses prmbuatan email (contoh = 1.58) detik
             'status'   => ['type' => 'tinyint', 'constraint' => 1],   // 0 = gagal, 1 = berhasil
             'error'    => ['type' => 'text', 'null' => true],         // Informasi error $e->getMessage()
-            'dibuat'   => ['type' => 'datetime', 'null' => true]
+            'created_at' => ['type' => 'datetime', 'null' => true]
         ]);
         $this->forge->addKey('id', true);
         $this->forge->addKey('admin');
