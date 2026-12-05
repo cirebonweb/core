@@ -16,6 +16,10 @@ final class UserAudit
     public const GROUP_CHANGED = 'groups.changed';
     public const PERMISSION_CHANGED = 'permissions.changed';
     public const GRANTS_CHANGED = 'grants.changed';
+    public const PROFILE_INFO_CHANGED = 'profile.info.changed';
+    public const PROFILE_INFO_LABELS = [
+        'perusahaan' => 'Perusahaan', 'whatsapp' => 'WhatsApp', 'telegram' => 'ID Telegram', 'alamat' => 'Alamat',
+    ];
     public const TABLE = 'log_user';
     private bool $ready = false;
 
@@ -44,6 +48,49 @@ final class UserAudit
             return ! AuthEpoch::enabled() && ! self::enabled();
         } catch (RuntimeException) {
             return false;
+        }
+    }
+
+    public static function allowsAuditedProfileInfo(): bool
+    {
+        try {
+            return ! AuthEpoch::enabled() && self::enabled();
+        } catch (RuntimeException) {
+            return false;
+        }
+    }
+
+    /** Acquire the metadata lock and verify that a table can participate in rollback. */
+    public function assertTransactionalTable(string $table, array $columns): void
+    {
+        $this->assertTransaction();
+        if (! $this->db->table($table)->select($columns)->where('1 = 0', null, false)->get()) {
+            throw new RuntimeException('Profile writer table unavailable.');
+        }
+        $info = $this->db->query('SELECT ENGINE FROM information_schema.TABLES'
+            . ' WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?', [$this->db->prefixTable($table)]);
+        if ($info === false || strtolower($info->getRowArray()['ENGINE'] ?? '') !== 'innodb') {
+            throw new RuntimeException('Profile writer requires InnoDB.');
+        }
+    }
+
+    public function appendOwnProfileInfoChange(User $actor, array $fields): void
+    {
+        $this->assertTransaction();
+        $labels = array_intersect_key(self::PROFILE_INFO_LABELS, array_flip($fields));
+        if (! self::allowsAuditedProfileInfo() || ! self::validUserId($actor->id)
+            || $labels === [] || count($labels) !== count($fields)) {
+            throw new InvalidArgumentException('Invalid profile info audit event.');
+        }
+        $table = 'log_profil';
+        $this->assertTransactionalTable($table, ['id', 'user_id', 'username', 'ubah_userid', 'ubah_username', 'aksi', 'keterangan', 'created_at']);
+        if (! $this->db->table($table)->insert([
+            'user_id' => $actor->id, 'username' => $actor->username,
+            'ubah_userid' => $actor->id, 'ubah_username' => $actor->username,
+            'aksi' => self::PROFILE_INFO_CHANGED, 'keterangan' => implode(', ', $labels),
+            'created_at' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u'),
+        ])) {
+            throw new RuntimeException('Profile audit append failed.');
         }
     }
 

@@ -1,6 +1,7 @@
 <?= $this->extend('layout/template') ?>
 <?php $isPemilikProfil = auth()->id() !== null && (int) auth()->id() === (int) $userId; ?>
 <?php $editDisabled = ($canEditProfile ?? true) ? '' : 'disabled'; ?>
+<?php $infoDisabled = ($canEditProfileInfo ?? $canEditProfile ?? true) ? '' : 'disabled'; ?>
 <?php $accountDisabled = crb_access_version() !== 1 && ! $isPemilikProfil ? 'disabled' : $editDisabled; ?>
 
 <?= $this->section('css') ?>
@@ -153,7 +154,7 @@
                                                     <div class="input-group-prepend">
                                                         <span class="input-group-text"><i class="bi bi-building-fill"></i></span>
                                                     </div>
-                                                    <input type="text" class="form-control upper" id="perusahaan" name="perusahaan" placeholder="Perusahaan" value="<?= old('perusahaan', $user->perusahaan) ?>">
+                                                    <input type="text" class="form-control upper" id="perusahaan" name="perusahaan" placeholder="Perusahaan" value="<?= esc((string) old('perusahaan', $user->perusahaan, false), 'attr') ?>">
                                                 </div>
                                             </div>
 
@@ -162,7 +163,7 @@
                                                     <div class="input-group-prepend">
                                                         <span class="input-group-text"><i class="bi bi-whatsapp"></i></span>
                                                     </div>
-                                                    <input type="text" class="form-control" id="whatsapp" name="whatsapp" placeholder="Whatsapp" value="<?= old('whatsapp', $user->whatsapp) ?>">
+                                                    <input type="text" class="form-control" id="whatsapp" name="whatsapp" placeholder="Whatsapp" value="<?= esc((string) old('whatsapp', $user->whatsapp, false), 'attr') ?>">
                                                 </div>
                                             </div>
                                         </div>
@@ -173,7 +174,7 @@
                                                     <div class="input-group-prepend">
                                                         <span class="input-group-text"><i class="bi bi-telegram"></i></span>
                                                     </div>
-                                                    <input type="text" class="form-control" id="telegram" name="telegram" placeholder="ID Telegram" value="<?= old('telegram', $user->telegram) ?>">
+                                                    <input type="text" class="form-control" id="telegram" name="telegram" placeholder="ID Telegram" value="<?= esc((string) old('telegram', $user->telegram, false), 'attr') ?>">
                                                 </div>
                                             </div>
 
@@ -182,13 +183,13 @@
                                                     <div class="input-group-prepend">
                                                         <span class="input-group-text"><i class="bi bi-house-fill"></i></span>
                                                     </div>
-                                                    <input type="text" class="form-control upper" id="alamat" name="alamat" placeholder="Alamat" value="<?= old('alamat', $user->alamat) ?>">
+                                                    <input type="text" class="form-control upper" id="alamat" name="alamat" placeholder="Alamat" value="<?= esc((string) old('alamat', $user->alamat, false), 'attr') ?>">
                                                 </div>
                                             </div>
                                         </div>
 
                                         <div class="col-12">
-                                            <button type="submit" id="infoSubmit" class="btn btn-dark mr-1 float-right" <?= $editDisabled ?>>Simpan</button>
+                                            <button type="submit" id="infoSubmit" class="btn btn-dark mr-1 float-right" <?= $infoDisabled ?>>Simpan</button>
                                         </div>
                                     </div>
                                 </form>

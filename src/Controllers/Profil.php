@@ -4,10 +4,16 @@ namespace Cirebonweb\Controllers;
 
 use App\Controllers\BaseController;
 use Cirebonweb\Libraries\AuthSesiLibrari;
+use Cirebonweb\Libraries\CrbAksesResolver;
+use Cirebonweb\Libraries\UserAudit;
 use Cirebonweb\Models\UserModel;
 use Cirebonweb\Models\UserProfilModel;
 use Cirebonweb\Models\AuthSesiModel;
 use CodeIgniter\I18n\Time;
+use CodeIgniter\Shield\Entities\User;
+use CodeIgniter\Shield\Models\GroupModel;
+use CodeIgniter\Shield\Models\UserModel as ShieldUserModel;
+use RuntimeException;
 
 class Profil extends BaseController
 {
@@ -85,6 +91,9 @@ class Profil extends BaseController
 
         // Hook APP: tambahkan data lain untuk halaman profil.
         $data = array_merge($data, $this->profilData($user, $userId));
+        $data['canEditProfileInfo'] = UserAudit::allowsUncoveredWriter()
+            ? $this->canManageProfile((int) $userId)
+            : $this->canEditAuditedInfo((int) $userId);
 
         // Hook APP: halaman view lain milik project (mis. 'profil_custom').
         return view($this->profilView(), $data);
@@ -362,7 +371,10 @@ class Profil extends BaseController
 
     public function updateInfo()
     {
-        if (! \Cirebonweb\Libraries\UserAudit::allowsUncoveredWriter()) {
+        if (UserAudit::allowsAuditedProfileInfo()) {
+            return $this->updateAuditedInfo();
+        }
+        if (! UserAudit::allowsUncoveredWriter()) {
             return $this->response->setStatusCode(403)->setJSON(['success' => false, 'messages' => 'Forbidden']);
         }
         $response = [];
@@ -422,6 +434,120 @@ class Profil extends BaseController
         } catch (\Exception $e) {
             log_message('error', 'Gagal simpan profil/update-info: ' . $e->getMessage());
             return $this->response->setJSON(['success'  => false, 'messages' => 'Terjadi kesalahan saat merubah data.']);
+        }
+    }
+
+    private function canEditAuditedInfo(int $userId): bool
+    {
+        $actor = crb_access_actor();
+
+        return static::class === self::class && UserAudit::allowsAuditedProfileInfo()
+            && $actor !== null && (int) $actor->id === $userId && aksesModul('profil', 'kelola');
+    }
+
+    private function updateAuditedInfo()
+    {
+        $reply = fn (int $status, string $message) => $this->response->setStatusCode($status)
+            ->setJSON(['success' => $status === 200, 'messages' => $message]);
+        $actorId = crb_access_actor()?->id;
+        if (! UserAudit::validUserId($actorId) || ! $this->canEditAuditedInfo((int) $actorId)) {
+            return $reply(403, 'Forbidden');
+        }
+        $post = $this->request->getPost();
+        $profileId = $post['profil_id'] ?? null;
+        $claimedUser = $post['user_id'] ?? null;
+        $fields = UserAudit::PROFILE_INFO_LABELS;
+        if (! $this->request->is('post') || ! UserAudit::validUserId($profileId)
+            || ! UserAudit::validUserId($claimedUser)
+            || array_diff_key($post, $fields + ['profil_id' => true, 'user_id' => true, csrf_token() => true]) !== []
+            || $this->request->getFiles() !== []) {
+            return $reply(400, 'Data profil tidak valid.');
+        }
+        if ((int) $claimedUser !== (int) $actorId) {
+            return $reply(403, 'Forbidden');
+        }
+        $data = [];
+        foreach (array_intersect_key($post, $fields) as $field => $value) {
+            if (! is_string($value) || ! mb_check_encoding($value, 'UTF-8') || str_contains($value, "\0")) {
+                return $reply(400, 'Data profil tidak valid.');
+            }
+            $value = trim($value);
+            if (in_array($field, ['whatsapp', 'telegram'], true) && $value !== '' && ! ctype_digit($value)) {
+                return $reply(400, 'Nomor profil tidak valid.');
+            }
+            $data[$field] = $value === '' ? null : $value;
+        }
+        if (! $this->validateData($data, array_intersect_key($this->userProfilModel->getValidationRules(), $data))) {
+            return $this->response->setStatusCode(400)->setJSON(['success' => false, 'messages' => $this->validation->getErrors()]);
+        }
+
+        $db = db_connect();
+        $begun = false;
+        try {
+            $provider = auth()->getProvider();
+            $tables = config('Auth')->tables;
+            $groups = model(GroupModel::class);
+            if ($provider::class !== ShieldUserModel::class || $provider->db !== $db || $provider->table !== $tables['users']
+                || $groups::class !== GroupModel::class || $groups->db !== $db || $groups->table !== $tables['groups_users']
+                || $this->userProfilModel::class !== UserProfilModel::class || $this->userProfilModel->db !== $db
+                || $this->userProfilModel->table !== 'user_profil' || $db->DBDriver !== 'MySQLi'
+                || $db->transDepth !== 0 || ! $db->transStatus() || ! $db->transBegin()) {
+                throw new RuntimeException('Unsupported profile writer storage.');
+            }
+            $begun = true;
+            $audit = new UserAudit($db);
+            $audit->assertTransactionalTable($tables['users'], ['id', 'active', 'username']);
+            $audit->assertTransactionalTable($tables['groups_users'], ['user_id', 'group']);
+            $audit->assertTransactionalTable('user_profil', ['id', 'user_id', 'updated_at', ...array_keys($fields)]);
+            $users = $db->protectIdentifiers($tables['users'], true);
+            $locked = $db->query("SELECT id FROM {$users} WHERE id = ? FOR UPDATE", [$actorId]);
+            if ($locked === false || $locked->getRowArray() === null) {
+                throw new RuntimeException('Profile actor lock failed.');
+            }
+            $actor = $provider->findById((int) $actorId);
+            $config = config('CrbAkses');
+            $level = $actor instanceof User && $actor::class === User::class && $actor->active === true
+                && ! $actor->isBanned() && $actor->isActivated()
+                ? (new CrbAksesResolver())->resolve(get_object_vars($config), 'profil',
+                    static fn () => setting('AuthGroups.groups'), static fn () => $actor->inGroup(...))
+                : CrbAksesResolver::TIDAK_AKSES;
+            if ($level < CrbAksesResolver::KELOLA) {
+                return $reply(403, 'Forbidden');
+            }
+            $profiles = $db->protectIdentifiers('user_profil', true);
+            $row = $db->query("SELECT perusahaan, whatsapp, telegram, alamat FROM {$profiles}"
+                . ' WHERE id = ? AND user_id = ? FOR UPDATE', [$profileId, $actorId]);
+            if ($row === false) {
+                throw new RuntimeException('Profile row lock failed.');
+            }
+            $before = $row->getRowArray();
+            if ($before === null) {
+                return $reply(404, 'Profil tidak ditemukan.');
+            }
+            $changes = array_filter($data, static fn ($value, $field) => $value !== $before[$field]
+                && ! ($value === null && $before[$field] === ''), ARRAY_FILTER_USE_BOTH);
+            if ($changes !== []) {
+                if (! $db->table('user_profil')->where('id', $profileId)->where('user_id', $actorId)
+                    ->update($changes + ['updated_at' => Time::now()->toDateTimeString()]) || $db->affectedRows() !== 1) {
+                    throw new RuntimeException('Profile update failed.');
+                }
+                $audit->appendOwnProfileInfoChange($actor, array_keys($changes));
+            }
+            if (! $db->transStatus() || ! $db->transCommit()) {
+                throw new RuntimeException('Profile transaction commit failed.');
+            }
+            $begun = false;
+
+            return $reply(200, lang('App.update-success'));
+        } catch (\Throwable) {
+            // Do not log SQL or submitted profile values.
+            log_message('error', 'Audited profile info update failed.');
+
+            return $reply(500, 'Terjadi kesalahan saat merubah data.');
+        } finally {
+            if ($begun && $db->transDepth === 1 && $db->transRollback()) {
+                $db->resetTransStatus();
+            }
         }
     }
 

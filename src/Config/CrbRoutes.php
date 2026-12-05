@@ -298,7 +298,10 @@ class CrbRoutes
             if ($policy[$method] !== null) {
                 if ($this->group === 'profil' && in_array($method, ['updateAkun', 'updateInfo', 'updateFoto'], true)
                     && ! \Cirebonweb\Libraries\UserAudit::allowsUncoveredWriter()) {
-                    continue;
+                    if ($method !== 'updateInfo' || $options['namespace'] !== 'Cirebonweb\\Controllers'
+                        || ! \Cirebonweb\Libraries\UserAudit::allowsAuditedProfileInfo()) {
+                        continue;
+                    }
                 }
                 $routes->{$verb}($path, $handler, ['filter' => 'crbAkses:' . $policy[$method]] + $options);
             }
