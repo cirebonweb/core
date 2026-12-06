@@ -94,6 +94,7 @@ final class History extends BaseController
                 'target' => self::snapshot($row['username']),
                 'actor' => self::snapshot($row['ubah_username']),
                 'action' => $actions[$row['aksi']] ?? 'Aksi tidak dikenal',
+                'changes' => self::changes($kind, $row),
                 'utc' => $row['created_at'],
             ], $result['items']);
             $next = null;
@@ -132,6 +133,80 @@ final class History extends BaseController
     {
         // These tables do not carry an authoritative system-actor marker. NULL is unknown.
         return $name === null || $name === '' ? 'Tidak diketahui' : $name;
+    }
+
+    private static function changes(string $kind, array $row): array
+    {
+        if ($kind === 'profile') {
+            if ($row['aksi'] !== UserAudit::PROFILE_INFO_CHANGED || ! is_string($row['keterangan'])) {
+                return [];
+            }
+            $labels = explode(', ', $row['keterangan']);
+            $allowed = array_values(array_intersect(UserAudit::PROFILE_INFO_LABELS, $labels));
+
+            return $labels === $allowed ? ['fields' => $allowed] : [];
+        }
+        if (! in_array($row['versi'], [1, '1'], true)) {
+            return [];
+        }
+        $keys = match ($row['aksi']) {
+            UserAudit::GROUP_CHANGED => ['groups'],
+            UserAudit::PERMISSION_CHANGED => ['permissions'],
+            UserAudit::GRANTS_CHANGED => ['groups', 'permissions'],
+            default => [],
+        };
+        if ($keys === []) {
+            return [];
+        }
+        $before = self::grantLists($row['sebelum'], $keys);
+        $after = self::grantLists($row['sesudah'], $keys);
+        if ($before === null || $after === null) {
+            return [];
+        }
+        $changes = [];
+        foreach ($keys as $key) {
+            $added = array_values(array_diff($after[$key], $before[$key]));
+            $removed = array_values(array_diff($before[$key], $after[$key]));
+            if ($added === [] && $removed === []) {
+                return []; // Each dimension named by the action must actually change.
+            }
+            $changes[$key] = ['added' => $added, 'removed' => $removed];
+        }
+
+        return $changes;
+    }
+
+    private static function grantLists(mixed $raw, array $keys): ?array
+    {
+        // Writer IDs and keys cannot contain colons. Checking the delimiter count also
+        // rejects duplicate JSON keys (which json_decode would otherwise collapse).
+        if (! is_string($raw) || strlen($raw) > (count($keys) === 1 ? 4096 : 8192)
+            || substr_count($raw, ':') !== count($keys)) {
+            return null;
+        }
+        $payload = json_decode($raw, false, 4);
+        if (! $payload instanceof \stdClass || count(get_object_vars($payload)) !== count($keys)) {
+            return null;
+        }
+        $lists = [];
+        foreach ($keys as $key) {
+            $list = $payload->{$key} ?? null;
+            if (! is_array($list) || count($list) > 64) {
+                return null;
+            }
+            foreach ($list as $id) {
+                if (! is_string($id) || strlen($id) > 64 || ! preg_match('/\A[a-z0-9_-]+(?:\.[a-z0-9_-]+)*\z/', $id)) {
+                    return null;
+                }
+            }
+            if (count(array_unique($list)) !== count($list)) {
+                return null;
+            }
+            sort($list, SORT_STRING);
+            $lists[$key] = $list;
+        }
+
+        return $lists;
     }
 
     private static function decodeCursor(string $token, string $key): array

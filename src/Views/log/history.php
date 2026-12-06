@@ -24,7 +24,18 @@
             <thead><tr><th>Waktu UTC</th><th>Pengguna</th><th>Pelaku</th><th>Aksi</th></tr></thead>
             <tbody><?php foreach ($items as $item): ?><tr>
                 <td><?= esc($item['utc']) ?></td><td><?= esc($item['target']) ?> (<?= esc($item['target_id']) ?>)</td>
-                <td><?= esc($item['actor']) ?></td><td><?= esc($item['action']) ?></td>
+                <td><?= esc($item['actor']) ?></td><td><?= esc($item['action']) ?>
+                    <?php if (isset($item['changes']['fields'])): ?>
+                        <div><?= esc(implode(', ', $item['changes']['fields'])) ?></div>
+                    <?php endif ?>
+                    <?php foreach (['groups' => 'Grup', 'permissions' => 'Izin langsung'] as $key => $label): ?>
+                        <?php foreach (['added' => 'ditambah', 'removed' => 'dicabut'] as $direction => $verb): ?>
+                            <?php if (! empty($item['changes'][$key][$direction])): ?>
+                                <div><?= esc($label . ' ' . $verb . ': ' . implode(', ', $item['changes'][$key][$direction])) ?></div>
+                            <?php endif ?>
+                        <?php endforeach ?>
+                    <?php endforeach ?>
+                </td>
             </tr><?php endforeach ?></tbody>
         </table></div>
     <?php endif ?>

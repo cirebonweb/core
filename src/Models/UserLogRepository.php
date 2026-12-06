@@ -54,7 +54,8 @@ final class UserLogRepository
             throw new InvalidArgumentException('Invalid history scope.');
         }
         $builder = $this->db->table($kind === 'user' ? UserAudit::TABLE : 'log_profil')
-            ->select('id, user_id, username, aksi, ubah_userid, ubah_username, created_at');
+            ->select('id, user_id, username, aksi, ubah_userid, ubah_username, created_at')
+            ->select($kind === 'user' ? 'versi, sebelum, sesudah' : 'keterangan');
         if ($targets !== 'all') {
             $builder->whereIn('user_id', $targets);
         }
