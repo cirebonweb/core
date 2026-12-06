@@ -2,6 +2,7 @@
 <?php $isPemilikProfil = auth()->id() !== null && (int) auth()->id() === (int) $userId; ?>
 <?php $editDisabled = ($canEditProfile ?? true) ? '' : 'disabled'; ?>
 <?php $infoDisabled = ($canEditProfileInfo ?? $canEditProfile ?? true) ? '' : 'disabled'; ?>
+<?php $photoDisabled = ($canEditProfileFoto ?? $canEditProfile ?? true) ? '' : 'disabled'; ?>
 <?php $accountDisabled = crb_access_version() !== 1 && ! $isPemilikProfil ? 'disabled' : $editDisabled; ?>
 
 <?= $this->section('css') ?>
@@ -25,7 +26,7 @@
                                 <div class="loadingSpinner">⏳ <span class="ml-2">Memproses gambar...</span></div>
 
                                 <div class="text-center">
-                                    <img id="preview_foto_profil" class="img-fluid p-2 border border-primary rounded" src="<?= base_url('upload/profil/') . $foto ?>" style="max-width: 215px;">
+                                    <img id="preview_foto_profil" class="img-fluid p-2 border border-primary rounded" src="<?= esc(base_url('upload/profil/') . rawurlencode($foto), 'attr') ?>" style="max-width: 215px;">
                                 </div>
 
                                 <h3 class="profile-username text-center"><?= $user->username ?></h3>
@@ -37,10 +38,10 @@
                                     <li class="list-group-item text-center"><b>Upload foto profil</b> <span class="ml-2" data-toggle="tooltip" data-placement="top" title="Dimensi foto ideal 215 x 215 px. Format foto: jpg, jpeg, png" style="font-size: 15px;"><i class="bi bi-question-circle"></i></span></li>
                                 </ul>
 
-                                <input type="file" class="form-control-file mt-2" id="foto_profil" name="foto_profil" accept=".jpg,.jpeg,.png">
+                                <input type="file" class="form-control-file mt-2" id="foto_profil" name="foto_profil" accept=".jpg,.jpeg,.png" <?= $photoDisabled ?>>
                                 <div id="info_foto_profil" class="info-kecil mt-2"><small>maksimal ukuran foto 2 MB.</small></div>
 
-                                <div class="mt-2"><button type="submit" class="btn btn-sm btn-secondary btn-block" <?= $editDisabled ?>>Update foto profil</button></div>
+                                <div class="mt-2"><button type="submit" class="btn btn-sm btn-secondary btn-block" <?= $photoDisabled ?>>Update foto profil</button></div>
                             </div>
                         </form>
                     </div>

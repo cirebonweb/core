@@ -94,6 +94,9 @@ class Profil extends BaseController
         $data['canEditProfileInfo'] = UserAudit::allowsUncoveredWriter()
             ? $this->canManageProfile((int) $userId)
             : $this->canEditAuditedInfo((int) $userId);
+        $data['canEditProfileFoto'] = UserAudit::allowsUncoveredWriter()
+            ? $this->canManageProfile((int) $userId)
+            : UserAudit::allowsAuditedProfilePhoto() && $this->canEditAuditedOwnProfile((int) $userId);
 
         // Hook APP: halaman view lain milik project (mis. 'profil_custom').
         return view($this->profilView(), $data);
@@ -212,6 +215,9 @@ class Profil extends BaseController
 
     public function updateFoto()
     {
+        if (UserAudit::allowsAuditedProfilePhoto()) {
+            return $this->updateAuditedPhoto();
+        }
         if (! \Cirebonweb\Libraries\UserAudit::allowsUncoveredWriter()) {
             return $this->response->setStatusCode(403)->setJSON(['success' => false, 'messages' => 'Forbidden']);
         }
@@ -299,6 +305,194 @@ class Profil extends BaseController
         }
 
         return redirect()->back();
+    }
+
+    private function updateAuditedPhoto()
+    {
+        $actorId = crb_access_actor()?->id;
+        if (! UserAudit::validUserId($actorId) || ! $this->canEditAuditedOwnProfile((int) $actorId)) {
+            return $this->response->setStatusCode(403)->setBody('Forbidden');
+        }
+        $post = $this->request->getPost();
+        $profileId = $post['id_profil'] ?? null;
+        $files = $this->request->getFiles();
+        $file = $files['foto_profil'] ?? null;
+        if (! $this->request->is('post') || ! UserAudit::validUserId($profileId)
+            || ! UserAudit::validUserId($post['id_user'] ?? null)
+            || array_diff_key($post, ['id_user' => true, 'id_profil' => true, csrf_token() => true]) !== []) {
+            return $this->response->setStatusCode(400)->setBody('Data profil tidak valid.');
+        }
+        if ((int) $post['id_user'] !== (int) $actorId) {
+            return $this->response->setStatusCode(403)->setBody('Forbidden');
+        }
+        if (count($files) !== 1 || ! $file instanceof \CodeIgniter\HTTP\Files\UploadedFile || ! $file->isValid()
+            || $file->getSize() < 1 || $file->getSize() > 2048 * 1024) {
+            return redirect()->back()->with('error', 'Unggah satu gambar JPG atau PNG maksimal 2 MB.');
+        }
+        $temp = $file->getTempName();
+        $image = @getimagesize($temp);
+        $ext = match ([$image[2] ?? null, $file->getMimeType()]) {
+            [IMAGETYPE_JPEG, 'image/jpeg'] => 'jpg',
+            [IMAGETYPE_PNG, 'image/png'] => 'png',
+            default => null,
+        };
+        if ($ext === null) {
+            return redirect()->back()->with('error', 'Gambar tidak valid.');
+        }
+
+        $db = db_connect();
+        $begun = $commitAttempted = false;
+        $newPath = null;
+        $before = null;
+        try {
+            $directory = $this->profilePhotoDirectory();
+            $hash = @hash_file('sha256', $temp);
+            if ($hash === false) {
+                throw new RuntimeException('Upload cannot be read.');
+            }
+            $this->beginAuditedProfile($db);
+            $begun = true;
+            $audit = new UserAudit($db);
+            $columns = ['perusahaan', 'whatsapp', 'telegram', 'alamat', 'foto', 'updated_at'];
+            $actor = $this->lockAuditedProfileActor($db, $audit, $actorId, $columns);
+            if ($actor === null) {
+                return $this->response->setStatusCode(403)->setBody('Forbidden');
+            }
+            $select = $this->auditedProfileSelect($db, $columns);
+            $row = $db->query($select, [$profileId, $actorId]);
+            if ($row === false) {
+                throw new RuntimeException('Profile lock failed.');
+            }
+            $before = $row->getRowArray();
+            if ($before === null) {
+                return $this->response->setStatusCode(404)->setBody('Profil tidak ditemukan.');
+            }
+            $oldPath = $this->readablePhoto($directory, $before['foto']);
+            if ($oldPath !== null && @hash_file('sha256', $oldPath) === $hash) {
+                return redirect()->back()->with('sukses', 'Foto profil tidak berubah.');
+            }
+
+            $name = 'foto-profil_' . (int) $profileId . '_' . bin2hex(random_bytes(16)) . '.' . $ext;
+            $path = $directory . DIRECTORY_SEPARATOR . $name;
+            $source = @fopen($temp, 'rb');
+            if ($source === false) {
+                throw new RuntimeException('Upload cannot be opened.');
+            }
+            try {
+                $destination = @fopen($path, 'xb');
+                if ($destination === false) {
+                    throw new RuntimeException('Photo cannot be placed exclusively.');
+                }
+                $newPath = $path;
+                try {
+                    $copied = stream_copy_to_stream($source, $destination, 2048 * 1024 + 1);
+                } finally {
+                    $closed = fclose($destination);
+                }
+            } finally {
+                fclose($source);
+            }
+            if (! $closed || $copied !== $file->getSize() || $this->readablePhoto($directory, $name) !== $newPath
+                || @hash_file('sha256', $newPath) !== $hash) {
+                throw new RuntimeException('Placed photo verification failed.');
+            }
+            $changes = ['foto' => $name, 'updated_at' => Time::now()->toDateTimeString()];
+            if (! $db->table('user_profil')->where('id', $profileId)->where('user_id', $actorId)
+                ->update($changes) || $db->affectedRows() !== 1) {
+                throw new RuntimeException('Photo update failed.');
+            }
+            $persisted = $db->query($select, [$profileId, $actorId]);
+            if ($persisted === false || $persisted->getRowArray() !== array_replace($before, $changes)
+                || ! $db->transStatus()) {
+                throw new RuntimeException('Persisted photo differs from expected values.');
+            }
+            $audit->appendOwnProfilePhotoChange($actor);
+            if (! $db->transStatus()) {
+                throw new RuntimeException('Photo transaction failed.');
+            }
+            $commitAttempted = true;
+            if (! $db->transCommit()) {
+                throw new RuntimeException('Photo commit not confirmed.');
+            }
+            $begun = false;
+        } catch (\Throwable) {
+            log_message('error', 'Audited photo update failed or commit could not be confirmed.');
+
+            return redirect()->back()->with('error', lang('App.update-error'));
+        } finally {
+            if ($begun) {
+                try {
+                    if ($db->transDepth === 1 && $db->transRollback()) {
+                        $db->resetTransStatus();
+                        if (! $commitAttempted && $newPath !== null) {
+                            $this->removeUnreferencedPhoto($db, $directory, basename($newPath));
+                        }
+                    } else {
+                        log_message('error', 'Profile photo rollback not confirmed; files retained.');
+                    }
+                } catch (\Throwable) {
+                    log_message('warning', 'Profile photo rollback or cleanup could not be confirmed.');
+                }
+            }
+        }
+
+        // Only names generated by this writer prove ownership. Legacy files are retained.
+        $old = $before['foto'];
+        if (is_string($old) && preg_match('/\Afoto-profil_' . (int) $profileId . '_[a-f0-9]{32}\.(?:jpg|png)\z/', $old)) {
+            try {
+                $this->removeUnreferencedPhoto($db, $directory, $old);
+            } catch (\Throwable) {
+                log_message('warning', 'New profile photo saved; old photo cleanup not confirmed.');
+
+                return redirect()->back()->with('sukses', 'Foto tersimpan; pembersihan foto lama belum terkonfirmasi.');
+            }
+        }
+
+        return redirect()->back()->with('sukses', lang('App.update-success'));
+    }
+
+    private function profilePhotoDirectory(): string
+    {
+        $root = realpath(FCPATH);
+        if ($root === false) {
+            throw new RuntimeException('Public root unavailable.');
+        }
+        $directory = rtrim($root, DIRECTORY_SEPARATOR);
+        foreach (['upload', 'profil'] as $part) {
+            $directory .= DIRECTORY_SEPARATOR . $part;
+            clearstatcache(true, $directory);
+            if (is_link($directory) || ! is_dir($directory) || realpath($directory) !== $directory) {
+                throw new RuntimeException('Unsafe profile upload directory.');
+            }
+        }
+
+        return $directory;
+    }
+
+    private function readablePhoto(string $directory, mixed $name): ?string
+    {
+        if (! is_string($name) || ! preg_match('/\A[a-zA-Z0-9_-]+\.(?:jpe?g|png)\z/i', $name)) {
+            return null;
+        }
+        $path = $directory . DIRECTORY_SEPARATOR . $name;
+        clearstatcache(true);
+
+        return ! is_link($path) && is_file($path) && realpath($path) === $path && is_readable($path) ? $path : null;
+    }
+
+    private function removeUnreferencedPhoto($db, string $directory, string $name): void
+    {
+        if ($this->profilePhotoDirectory() !== $directory) {
+            throw new RuntimeException('Profile photo directory changed.');
+        }
+        $path = $this->readablePhoto($directory, $name);
+        if ($path === null) {
+            return;
+        }
+        $refs = $db->table('user_profil')->select('id')->where('LOWER(foto)', strtolower($name))->limit(1)->get();
+        if ($refs === false || ($refs->getRowArray() === null && ! @unlink($path))) {
+            throw new RuntimeException('Profile photo cleanup failed.');
+        }
     }
 
     public function updateAkun()
@@ -439,9 +633,14 @@ class Profil extends BaseController
 
     private function canEditAuditedInfo(int $userId): bool
     {
+        return UserAudit::allowsAuditedProfileInfo() && $this->canEditAuditedOwnProfile($userId);
+    }
+
+    private function canEditAuditedOwnProfile(int $userId): bool
+    {
         $actor = crb_access_actor();
 
-        return static::class === self::class && UserAudit::allowsAuditedProfileInfo()
+        return static::class === self::class
             && $actor !== null && (int) $actor->id === $userId && aksesModul('profil', 'kelola');
     }
 
@@ -484,39 +683,14 @@ class Profil extends BaseController
         $db = db_connect();
         $begun = false;
         try {
-            $provider = auth()->getProvider();
-            $tables = config('Auth')->tables;
-            $groups = model(GroupModel::class);
-            if ($provider::class !== ShieldUserModel::class || $provider->db !== $db || $provider->table !== $tables['users']
-                || $groups::class !== GroupModel::class || $groups->db !== $db || $groups->table !== $tables['groups_users']
-                || $this->userProfilModel::class !== UserProfilModel::class || $this->userProfilModel->db !== $db
-                || $this->userProfilModel->table !== 'user_profil' || $db->DBDriver !== 'MySQLi'
-                || $db->transDepth !== 0 || ! $db->transStatus() || ! $db->transBegin()) {
-                throw new RuntimeException('Unsupported profile writer storage.');
-            }
+            $this->beginAuditedProfile($db);
             $begun = true;
             $audit = new UserAudit($db);
-            $audit->assertTransactionalTable($tables['users'], ['id', 'active', 'username']);
-            $audit->assertTransactionalTable($tables['groups_users'], ['user_id', 'group']);
-            $audit->assertTransactionalTable('user_profil', ['id', 'user_id', 'updated_at', ...array_keys($fields)]);
-            $users = $db->protectIdentifiers($tables['users'], true);
-            $locked = $db->query("SELECT id FROM {$users} WHERE id = ? FOR UPDATE", [$actorId]);
-            if ($locked === false || $locked->getRowArray() === null) {
-                throw new RuntimeException('Profile actor lock failed.');
-            }
-            $actor = $provider->findById((int) $actorId);
-            $config = config('CrbAkses');
-            $level = $actor instanceof User && $actor::class === User::class && $actor->active === true
-                && ! $actor->isBanned() && $actor->isActivated()
-                ? (new CrbAksesResolver())->resolve(get_object_vars($config), 'profil',
-                    static fn () => setting('AuthGroups.groups'), static fn () => $actor->inGroup(...))
-                : CrbAksesResolver::TIDAK_AKSES;
-            if ($level < CrbAksesResolver::KELOLA) {
+            $actor = $this->lockAuditedProfileActor($db, $audit, $actorId, array_keys($fields));
+            if ($actor === null) {
                 return $reply(403, 'Forbidden');
             }
-            $profiles = $db->protectIdentifiers('user_profil', true);
-            $selectProfile = "SELECT perusahaan, whatsapp, telegram, alamat FROM {$profiles}"
-                . ' WHERE id = ? AND user_id = ? FOR UPDATE';
+            $selectProfile = $this->auditedProfileSelect($db, array_keys($fields));
             $row = $db->query($selectProfile, [$profileId, $actorId]);
             if ($row === false) {
                 throw new RuntimeException('Profile row lock failed.');
@@ -556,6 +730,49 @@ class Profil extends BaseController
                 $db->resetTransStatus();
             }
         }
+    }
+
+    private function beginAuditedProfile(\CodeIgniter\Database\BaseConnection $db): void
+    {
+        $provider = auth()->getProvider();
+        $tables = config('Auth')->tables;
+        $groups = model(GroupModel::class);
+        if ($provider::class !== ShieldUserModel::class || $provider->db !== $db || $provider->table !== $tables['users']
+            || $groups::class !== GroupModel::class || $groups->db !== $db || $groups->table !== $tables['groups_users']
+            || $this->userProfilModel::class !== UserProfilModel::class || $this->userProfilModel->db !== $db
+            || $this->userProfilModel->table !== 'user_profil' || $db->DBDriver !== 'MySQLi'
+            || $db->transDepth !== 0 || ! $db->transStatus() || ! $db->transBegin()) {
+            throw new RuntimeException('Unsupported profile writer storage.');
+        }
+    }
+
+    private function lockAuditedProfileActor(\CodeIgniter\Database\BaseConnection $db, UserAudit $audit, int|string $actorId, array $columns): ?User
+    {
+        $tables = config('Auth')->tables;
+        $audit->assertTransactionalTable($tables['users'], ['id', 'active', 'username']);
+        $audit->assertTransactionalTable($tables['groups_users'], ['user_id', 'group']);
+        $audit->assertTransactionalTable('user_profil', array_unique(['id', 'user_id', 'updated_at', ...$columns]));
+        $users = $db->protectIdentifiers($tables['users'], true);
+        $locked = $db->query("SELECT id FROM {$users} WHERE id = ? FOR UPDATE", [$actorId]);
+        if ($locked === false || $locked->getRowArray() === null) {
+            throw new RuntimeException('Profile actor lock failed.');
+        }
+        $actor = auth()->getProvider()->findById((int) $actorId);
+        if (! $actor instanceof User || $actor::class !== User::class || $actor->active !== true
+            || $actor->isBanned() || ! $actor->isActivated()) {
+            return null;
+        }
+        $level = (new CrbAksesResolver())->resolve(get_object_vars(config('CrbAkses')), 'profil',
+            static fn () => setting('AuthGroups.groups'), static fn () => $actor->inGroup(...));
+
+        return $level >= CrbAksesResolver::KELOLA ? $actor : null;
+    }
+
+    private function auditedProfileSelect(\CodeIgniter\Database\BaseConnection $db, array $columns): string
+    {
+        $table = $db->protectIdentifiers('user_profil', true);
+
+        return 'SELECT ' . implode(', ', $columns) . " FROM {$table} WHERE id = ? AND user_id = ? FOR UPDATE";
     }
 
     /**

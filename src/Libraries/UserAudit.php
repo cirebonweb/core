@@ -17,6 +17,7 @@ final class UserAudit
     public const PERMISSION_CHANGED = 'permissions.changed';
     public const GRANTS_CHANGED = 'grants.changed';
     public const PROFILE_INFO_CHANGED = 'profile.info.changed';
+    public const PROFILE_PHOTO_CHANGED = 'profile.photo.changed';
     public const PROFILE_INFO_LABELS = [
         'perusahaan' => 'Perusahaan', 'whatsapp' => 'WhatsApp', 'telegram' => 'ID Telegram', 'alamat' => 'Alamat',
     ];
@@ -60,6 +61,11 @@ final class UserAudit
         }
     }
 
+    public static function allowsAuditedProfilePhoto(): bool
+    {
+        return self::allowsAuditedProfileInfo();
+    }
+
     /** Acquire the metadata lock and verify that a table can participate in rollback. */
     public function assertTransactionalTable(string $table, array $columns): void
     {
@@ -82,12 +88,25 @@ final class UserAudit
             || $labels === [] || count($labels) !== count($fields)) {
             throw new InvalidArgumentException('Invalid profile info audit event.');
         }
+        $this->appendOwnProfileChange($actor, self::PROFILE_INFO_CHANGED, implode(', ', $labels));
+    }
+
+    public function appendOwnProfilePhotoChange(User $actor): void
+    {
+        if (! self::allowsAuditedProfilePhoto() || ! self::validUserId($actor->id)) {
+            throw new InvalidArgumentException('Invalid profile photo audit event.');
+        }
+        $this->appendOwnProfileChange($actor, self::PROFILE_PHOTO_CHANGED, 'Ganti foto profil');
+    }
+
+    private function appendOwnProfileChange(User $actor, string $action, string $label): void
+    {
         $table = 'log_profil';
         $this->assertTransactionalTable($table, ['id', 'user_id', 'username', 'ubah_userid', 'ubah_username', 'aksi', 'keterangan', 'created_at']);
         if (! $this->db->table($table)->insert([
             'user_id' => $actor->id, 'username' => $actor->username,
             'ubah_userid' => $actor->id, 'ubah_username' => $actor->username,
-            'aksi' => self::PROFILE_INFO_CHANGED, 'keterangan' => implode(', ', $labels),
+            'aksi' => $action, 'keterangan' => $label,
             'created_at' => (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d H:i:s.u'),
         ])) {
             throw new RuntimeException('Profile audit append failed.');

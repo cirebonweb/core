@@ -298,8 +298,12 @@ class CrbRoutes
             if ($policy[$method] !== null) {
                 if ($this->group === 'profil' && in_array($method, ['updateAkun', 'updateInfo', 'updateFoto'], true)
                     && ! \Cirebonweb\Libraries\UserAudit::allowsUncoveredWriter()) {
-                    if ($method !== 'updateInfo' || $options['namespace'] !== 'Cirebonweb\\Controllers'
-                        || ! \Cirebonweb\Libraries\UserAudit::allowsAuditedProfileInfo()) {
+                    $covered = match ($method) {
+                        'updateInfo' => \Cirebonweb\Libraries\UserAudit::allowsAuditedProfileInfo(),
+                        'updateFoto' => \Cirebonweb\Libraries\UserAudit::allowsAuditedProfilePhoto(),
+                        default => false,
+                    };
+                    if (! $covered || $options['namespace'] !== 'Cirebonweb\\Controllers') {
                         continue;
                     }
                 }
