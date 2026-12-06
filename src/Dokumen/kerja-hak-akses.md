@@ -2,6 +2,12 @@
 
 Status: Penyederhanaan sesi normal diterima teknis terbatas. Revisi roadmap disetujui 5 Desember 2026 (CORE-20261205-01): prioritas fasilitas utama, finalisasi minimum C2A internal diterima terbatas, C3 User List/UI diterima terbatas, revisi pemisahan log dan standardisasi database disetujui (CORE-20261205-03), paket fondasi DB/source diterima terbatas untuk fresh development, audit/rancangan writer dan kontrak baca berikutnya; eksperimen B2(a) ditunda belum lulus, epoch off, B2(b) tertutup. Dokumen sementara kolaborasi GPT Chat dan GPT Cline CORE, bukan dokumentasi permanen atau matriks bisnis Portal MA.
 
+## Indeks kontrak yang sudah dikonsolidasi — 7 Desember 2026
+
+DOC-02: kontrak stabil kandidat opt-in v2/epoch off telah dipetakan ke [Hak Akses](modul-hak-akses.md#11-kontrak-kandidat-v2--opt-in-bukan-default-rilis), [Profil dan Sesi](modul-profil.md), [Log](modul-log.md), serta [Panduan Publish](publish-hak-akses.md). Bagian historis di bawah dipertahankan untuk keputusan, expected/actual, batas uji, SHA dan anchor yang dirujuk task. Gunakan kontrak konsolidasi bersama keputusan aktif; jika ada ketidaksesuaian, rekonsiliasi dahulu, jangan memilih diam-diam. Tidak ada penghapusan atau perubahan runtime.
+
+Pekerjaan yang tetap terbuka: indikator Remember Me pada login, evaluasi kontrak Akun/kredensial/recovery, editor grant/lifecycle tertutup, epoch B2(a) ditunda belum lulus dan off/B2(b) tertutup, HA-04 opsional, HA-05 fresh install/compatibility/override/dependency dan gerbang acceptance akhir. Penutupan dokumen menunggu audit aturan unik, bukti, tautan dan persetujuan terpisah. Jangan menganggap CORE-0002/0003/0004 ACCEPTED terbatas sebagai release.
+
 ## 1. Baseline dan aturan kolaborasi
 
 - CORE: main `a1001132dd733336f8233d2e4a5f56bb8dae23dc`, rilis 1.0.6 (30 November 2026). Portal MA: main `d29c022721f23aa6ff3fb2985768b4e7f568dca2`, composer.lock CORE 1.0.5, constraint ^1.0. Selalu cek ulang main, tag, status lokal dan diff sebelum bekerja.
