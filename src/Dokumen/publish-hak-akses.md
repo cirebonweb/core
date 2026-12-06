@@ -59,3 +59,12 @@ memeriksa scope target, komposisi awal/akhir, review transfer dan efek grant di
 luar Shield, termasuk hak administratif/transitif APP. Perubahan kebijakan
 Settings/config tidak diserialisasi oleh lock user; hentikan writer saat
 melakukan perubahan kebijakan. Model/entity Shield custom ditolak.
+
+## Kandidat profil dan reader — sinkronisasi selektif
+
+Kontrak [hak akses](modul-hak-akses.md), [profil](modul-profil.md) dan [audit](modul-log.md) menjadi sumber semantik; panduan ini tidak mengesahkan rollout. Untuk APP existing, inventaris route, namespace, helper, policy efektif, Settings, model/SQL override, ledger, view/aset yang diubah dan storage sesi sebelum perubahan. Jangan mengubah DB yang memuat data penting; buat rencana preservatif tersendiri. Periksa compatibility APP dan fresh install pada HA-05, jangan menjalankan migration lama dan CORE bersamaan.
+
+- Audited v2 epoch off hanya membuka Info/Foto sendiri melalui controller CORE; view publish memakai canEditProfileInfo/canEditProfileFoto terpisah. Jangan menyambungkan hook/override writer yang belum tercakup. Akun tetap tertutup. Hosting foto harus memenuhi kontrak modul profil.
+- Reader independen dari flag writer; merge properti userHistoryScope/ownProfileHistory ke Config/CrbAkses.php, registry Shield permission users.audit.read dan modul vendor.log-user sesuai policy APP, panggil auditHistory($routes) pada cabang v2 yang sudah diaudit. Jangan salin mapping sintetis. Merge link Riwayat Profil pada view sendiri sesuai gate AuditHistory::targets('profile'). Lihat Modul Log untuk batas scope dan redaksi. File publish lama tidak diperbarui otomatis.
+- Sebelum membuka fitur di APP, verifikasi explicit level, route/filter/permission, CSRF, session/no-cache, audit writer gate, UI dan request langsung, data sensitif, policy/override dan rollback. Pertahankan epoch off, tidak ada izin mengaktifkan lifecycle atau release.
+
