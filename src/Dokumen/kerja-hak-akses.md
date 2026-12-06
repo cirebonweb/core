@@ -926,6 +926,10 @@ Mode `AuditJpeg` pada `tests/http-profile-photo.ps1` lulus **11 pemeriksaan** pa
 
 Tidak ada perubahan source runtime; bukti ini hanya menutup kekurangan cakupan JPEG pada uji sebelumnya. Tidak mengulang suite lain dan tidak menguji kompresi browser, hosting aktual, race/crash, atau commit tidak pasti.
 
+#### Evaluasi CORE-0003-C002 — GPT CORE
+
+7 Desember 2026 WIB. Diff CORE `16177a5` hanya bukti dokumentasi, APP lab `9c745bf` hanya harness; mode AuditJpeg diperiksa statis dan memenuhi koreksi G002 (JPEG asli, nama klien .png, referensi unik .jpg, byte file/HTTP, MIME/nosniff, event dan no-op). 88 pemeriksaan sebelumnya dan 11 tambahan dilaporkan lulus oleh Cline, bukan eksekusi GPT. **Writer foto profil sendiri diterima teknis terbatas** pada audited v2 epoch off dan fixture yang dilaporkan, sesuai CORE-20261206-02. Tidak perlu mengulang suite lama. Batas hosting, kompresi browser, race/crash, commit tidak pasti, symlink aktif dan driver lain tetap; tidak ada klaim atomisitas DB/filesystem. Tidak membuka writer lain, reader/UI, lifecycle, editor grant, epoch, schema, integrasi Portal, release atau rollout. Tahap berikut memerlukan persetujuan terpisah.
+
 ## 6. Penutupan dokumen sementara
 
 Setelah seluruh tahap disetujui pemilik, pindahkan keputusan final ke modul-hak-akses.md, Konsep.md dan modul-profil.md bila relevan; selaraskan daftar-kerja.md, log-ai.md, ARSITEKTUR.md, README.md, COMMAND.md sesuai perubahan nyata. Pertahankan bukti uji dan histori yang diperlukan; jangan duplikasi dokumen konsep. Konsolidasikan kebutuhan dan keputusan final dari tambahan-kebutuhan-hak-akses.md ke dokumentasi permanen tanpa menyalin seluruh diskusi; hapus kedua dokumen sementara dalam commit penutupan setelah review dan izin pemilik. Pertahankan publish-hak-akses.md jika tetap menjadi panduan migrasi yang berguna; hindari redundansi. Riwayat tetap tersedia di Git.
