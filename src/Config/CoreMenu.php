@@ -63,6 +63,11 @@ class CoreMenu extends BaseConfig
                     'label' => 'Log Email',
                     'url'   => 'vendor/log-email',
                 ],
+                [
+                    'key'   => 'vendor.log-user',
+                    'label' => 'Riwayat Pengguna',
+                    'url'   => 'vendor/log-user',
+                ],
             ],
         ],
     ];

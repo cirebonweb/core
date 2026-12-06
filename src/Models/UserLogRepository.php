@@ -9,6 +9,7 @@ use CodeIgniter\Database\BaseConnection;
 use DateTimeImmutable;
 use DateTimeZone;
 use InvalidArgumentException;
+use RuntimeException;
 
 /** Internal only. Caller must authorize the target before calling this method. */
 final class UserLogRepository
@@ -42,8 +43,38 @@ final class UserLogRepository
         if (isset($filters['from'], $filters['until']) && $filters['from'] >= $filters['until']) {
             throw new InvalidArgumentException('Invalid audit time range.');
         }
+        return $this->page($builder, $limit, [$userId], $filters, $cursor);
+    }
+
+    /** Caller supplies an authorized, canonical scope: 'all' or a nonempty list of IDs. */
+    public function history(string $kind, array|string $targets, array $filters, ?array $cursor): array
+    {
+        if (! in_array($kind, ['user', 'profile'], true) || ($targets !== 'all' && (! is_array($targets) || $targets === []))
+            || ($kind === 'profile' && (! is_array($targets) || count($targets) !== 1))) {
+            throw new InvalidArgumentException('Invalid history scope.');
+        }
+        $builder = $this->db->table($kind === 'user' ? UserAudit::TABLE : 'log_profil')
+            ->select('id, user_id, username, aksi, ubah_userid, ubah_username, created_at');
+        if ($targets !== 'all') {
+            $builder->whereIn('user_id', $targets);
+        }
+        foreach ($filters as $key => $value) {
+            match ($key) {
+                'target' => $builder->where('user_id', $value),
+                'action' => $builder->where('aksi', $value),
+                'from' => $builder->where('created_at >=', self::time($value)),
+                'until' => $builder->where('created_at <', self::time($value)),
+                default => throw new InvalidArgumentException('Invalid history filter.'),
+            };
+        }
+
+        return $this->page($builder, 25, [$kind, $targets], $filters, $cursor);
+    }
+
+    private function page(\CodeIgniter\Database\BaseBuilder $builder, int $limit, array $binding, array $filters, ?array $cursor): array
+    {
         ksort($filters);
-        $scope = hash('sha256', json_encode([$userId, $filters], JSON_THROW_ON_ERROR));
+        $scope = hash('sha256', json_encode([...$binding, $filters], JSON_THROW_ON_ERROR));
         if ($cursor !== null) {
             $id = $cursor['id'] ?? null;
             if (count($cursor) !== 3 || ($cursor['scope'] ?? null) !== $scope || ! is_string($id)
@@ -56,7 +87,11 @@ final class UserLogRepository
             $builder->groupStart()->where('created_at <', $time)->orGroupStart()->where('created_at', $time)
                 ->where('id < CAST(' . $id . ' AS UNSIGNED)', null, false)->groupEnd()->groupEnd();
         }
-        $rows = $builder->orderBy('created_at', 'DESC')->orderBy('id', 'DESC')->limit($limit + 1)->get()->getResultArray();
+        $result = $builder->orderBy('created_at', 'DESC')->orderBy('id', 'DESC')->limit($limit + 1)->get();
+        if ($result === false) {
+            throw new RuntimeException('History query failed.');
+        }
+        $rows = $result->getResultArray();
         $next = null;
         if (count($rows) > $limit) {
             array_pop($rows);

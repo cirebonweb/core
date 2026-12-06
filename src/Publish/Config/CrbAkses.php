@@ -11,6 +11,9 @@ class CrbAkses extends BaseConfig
     public array $globalExcept = [];
     public array $userGroupDelegation = [];
     public bool $userAuditEnabled = false;
+    // Read-only opt-ins. Scope callback receives the eligible actor and returns 'all' or a nonempty list of target IDs.
+    public ?\Closure $userHistoryScope = null;
+    public bool $ownProfileHistory = false;
     // Internal command policy. No route is registered by configuring this property.
     public array $userGrantAdministration = [];
 

@@ -78,6 +78,18 @@ class CrbRoutes
         ]);
     }
 
+    public function auditHistory(\CodeIgniter\Router\RouteCollection $routes): void
+    {
+        helper('crb_akses');
+        $namespace = ['namespace' => 'Cirebonweb\\Controllers'];
+        if (\Cirebonweb\Libraries\AuditHistory::enabled('user')) {
+            $routes->get('vendor/log-user', 'Log\\History::users', $namespace + ['filter' => 'crbAkses:vendor.log-user,lihat,session,users.audit.read']);
+        }
+        if (\Cirebonweb\Libraries\AuditHistory::enabled('profile')) {
+            $routes->get('profil/riwayat', 'Log\\History::profile', $namespace + ['filter' => 'crbAkses:profil,lihat,session']);
+        }
+    }
+
     public function profil(): self
     {
         return $this->set('profil', [

@@ -10,6 +10,9 @@
 
 <?= $this->section('konten') ?>
 <section class="content">
+    <?php if ($isPemilikProfil && \Cirebonweb\Libraries\AuditHistory::targets('profile') !== null): ?>
+        <p><a href="<?= esc(site_url('profil/riwayat'), 'attr') ?>">Riwayat Profil</a></p>
+    <?php endif ?>
     <div class="container-fluid">
         <div class="row justify-content-md-center">
 

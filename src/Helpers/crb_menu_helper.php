@@ -217,6 +217,10 @@ if (! function_exists('aksesMenu')) {
             return crb_access_action($menu, 'kelola');
         }
 
+        if ($menu === 'vendor.log-user') {
+            return \Cirebonweb\Libraries\AuditHistory::targets('user') !== null;
+        }
+
         return aksesModul($menu, 'lihat');
     }
 }

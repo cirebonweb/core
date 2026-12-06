@@ -35,6 +35,7 @@ $crb->settingUmum()->routes($routes, ['filter' => 'crbAkses:vendor.setting-umum'
 $crb->settingCache()->routes($routes, ['filter' => 'crbAkses:vendor.setting-cache']);
 $crb->settingOptimasi()->routes($routes, ['filter' => 'crbAkses:vendor.setting-optimasi']);
 $crb->log()->routes($routes, ['filter' => 'crbAkses:vendor.log-email']);
+$crb->auditHistory($routes);
 $crb->dropdown()->routes($routes, ['filter' => 'crbAkses:dropdown']);
 
 // Auth: login & magic link ditangani core, sisanya Shield.
