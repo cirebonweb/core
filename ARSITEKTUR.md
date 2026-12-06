@@ -14,7 +14,7 @@
 Dokumen root mengikuti keputusan pada `src/Dokumen/Konsep.md` dan rincian modul
 yang dirujuknya. Status pengujian mengikuti `src/Dokumen/daftar-kerja.md`;
 catatan historis tidak menggantikan konsep final. Perbedaan yang belum memiliki
-keputusan dicatat pada `src/Dokumen/tinjauan-dokumentasi.md` selama masih ada temuan.
+keputusan dicatat pada dokumen kerja domain yang aktif (misalnya [kerja-hak-akses](src/Dokumen/kerja-hak-akses.md)), dengan status usulan dan rujukan keputusan; jangan membuat kembali tinjauan historis yang sudah ditutup.
 
 ---
 
