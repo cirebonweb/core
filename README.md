@@ -162,6 +162,8 @@ Proyek ini menggunakan lisensi MIT.
 
 ## 🗂️ Peta Dokumentasi
 
+Dokumentasi main memuat legacy (default) dan kandidat opt-in v2 yang diterima terbatas; kandidat bukan rilis atau izin aktivasi APP existing. Status pengujian historis berlaku pada versi yang diuji.
+
 | Dokumen | Pembaca | Isi |
 |---|---|---|
 | `README.md` (file ini) | pengguna paket | Fitur, instalasi, penggunaan |
@@ -170,7 +172,9 @@ Proyek ini menggunakan lisensi MIT.
 | `ARSITEKTUR.md` | maintainer core | Ringkasan arsitektur berdasarkan konsep internal |
 | `src/Dokumen/Konsep.md` | maintainer core | **Acuan konsep utama** dan indeks modul CORE |
 | `src/Dokumen/modul-hak-akses.md` | maintainer core | Keputusan dan perilaku modul hak akses |
-| `src/Dokumen/modul-profil.md` | maintainer core | Hook profil dan override controller CORE oleh APP |
+| `src/Dokumen/modul-profil.md` | maintainer core | Hook profil, sesi dan kontrak kandidat audited | 
+| [`src/Dokumen/modul-log.md`](src/Dokumen/modul-log.md) | maintainer core | Audit pengguna/profil dan reader kandidat |
+| [`src/Dokumen/publish-hak-akses.md`](src/Dokumen/publish-hak-akses.md) | maintainer core | Kompatibilitas dan panduan migrasi template |
 | `src/Dokumen/daftar-kerja.md` | maintainer core | Status implementasi dan bukti pengujian |
 
 Dokumentasi root mengikuti konsep pada `src/Dokumen`. Untuk menyesuaikan profil,
