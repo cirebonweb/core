@@ -137,6 +137,8 @@ ada di riwayat `App`.
 
 ## Modul Hak Akses
 
+Contoh kebijakan lama di bawah berlaku untuk legacy. Kandidat opt-in v2 memakai level eksplisit dan semantik berbeda: [kontrak v2](modul-hak-akses.md#11-kontrak-kandidat-v2--opt-in-bukan-default-rilis). Kontrak profil/sesi di [modul-profil](modul-profil.md), audit di [modul-log](modul-log.md); migrasi APP di [publish-hak-akses](publish-hak-akses.md).
+
 CORE menyediakan fitur, route, menu bawaan, integrasi group Shield, dan mekanisme umum;
 APP menentukan policy dan security proyek. Menu CORE berasal dari konfigurasi
 internal CORE dan otomatis digunakan jika APP tidak memberikan override.
