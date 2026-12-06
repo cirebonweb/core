@@ -15,6 +15,8 @@ dan rincian modul yang dirujuknya. Jika konsep belum cocok dengan publisher,
 perbedaannya dinyatakan secara eksplisit, bukan dianggap sudah selesai.
 
 ## ⚠️ Perhatian
+
+Main kandidat tidak otomatis menjadi rilis atau aktivasi v2. Untuk peralihan legacy→v2, schema log dan sinkronisasi file APP yang sudah di-override, ikuti [panduan publish hak akses](src/Dokumen/publish-hak-akses.md) dan [kontrak Modul Log](src/Dokumen/modul-log.md). Jangan memakai --force menyeluruh pada APP existing.
 Perhatikan bahwa menjalankan perintah berikut:
 ```bash
 php spark cirebonweb:publish --all
