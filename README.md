@@ -172,14 +172,12 @@ Dokumentasi main memuat legacy (default) dan kandidat opt-in v2 yang diterima te
 | `ARSITEKTUR.md` | maintainer core | Ringkasan arsitektur berdasarkan konsep internal |
 | `src/Dokumen/Konsep.md` | maintainer core | **Acuan konsep utama** dan indeks modul CORE |
 | `src/Dokumen/modul-hak-akses.md` | maintainer core | Keputusan dan perilaku modul hak akses |
-| `src/Dokumen/modul-profil.md` | maintainer core | Hook profil, sesi dan kontrak kandidat audited | 
+| `src/Dokumen/modul-profil.md` | maintainer core | Hook profil, sesi dan kontrak kandidat audited |
 | [`src/Dokumen/modul-log.md`](src/Dokumen/modul-log.md) | maintainer core | Audit pengguna/profil dan reader kandidat |
 | [`src/Dokumen/publish-hak-akses.md`](src/Dokumen/publish-hak-akses.md) | maintainer core | Kompatibilitas dan panduan migrasi template |
 | `src/Dokumen/daftar-kerja.md` | maintainer core | Status implementasi dan bukti pengujian |
 
-Dokumentasi root mengikuti konsep pada `src/Dokumen`. Untuk menyesuaikan profil,
-gunakan subclass controller dan hook, lalu ganti namespace grup route; membuat
-controller APP dengan nama yang sama saja tidak mengganti controller CORE.
+Dokumentasi root mengikuti konsep pada `src/Dokumen`. Pada legacy/opt-out, penyesuaian profil dapat memakai subclass/hook dan namespace grup route; class APP bernama sama saja tidak mengganti controller CORE. Writer audited v2 hanya memakai controller CORE sesuai [kontrak profil](src/Dokumen/modul-profil.md).
 
 ## 🤝 Kontribusi
 Dokumentasi di dalam source code (gaya PHPDoc `/** ... */`) dan dokumen repository (`*.md`) ditulis dalam bahasa Indonesia untuk mendukung maintainer lokal dan peserta magang; istilah teknis tetap dipertahankan. Jika Anda tertarik berkontribusi—baik dengan memperbaiki dokumentasi, menerjemahkan, maupun mengembangkan fitur—silakan bergabung dan berkolaborasi.
