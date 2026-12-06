@@ -913,6 +913,19 @@ HEAD implementasi CORE `44bfef739fa9c0561498b30b2cb10964e0e38af2` dan APP lab `e
 
 **Koreksi bukti terarah sebelum acceptance — CORE-0003-G002:** format JPEG asli belum diuji end-to-end. Harness hanya membentuk bytes PNG; nama/mime JPEG dari klien pada fixture PNG membuktikan pemilihan ekstensi server, bukan penerimaan bytes JPEG. helper_upload_single.min.js pada CORE memang mengompres ke JPEG (termasuk memakai nama file asal); jalur ini relevan untuk fungsi normal, bukan fitur tambahan. Tambah uji terarah pada fixture disposable audited v2 epoch off menggunakan bytes JPEG valid sintetis, termasuk nama klien .png untuk mewakili hasil kompresi dengan nama lama. Buktikan referensi .jpg yang dibuat server, bytes file sesuai, HTTP static image/jpeg dan nosniff pada router fixture, satu event profile.photo.changed dengan snapshot/label/UTC, upload identik tidak mengubah referensi/timestamp/file/event. Pertahankan isolasi, bersihkan fixture; tidak perlu pengujian browser kompresi penuh, pengujian hosting, eksperimen epoch atau seluruh suite. Ubah source runtime hanya jika uji menemukan kegagalan yang memang menghalangi kontrak yang sudah disetujui; bila perubahan material diperlukan, laporkan dahulu. Laporan expected/actual pada dokumen ini, commit APP dan bila relevan CORE secara terpisah, verifikasi push; serah terima melalui task sama. Jangan membuka Akun, reader, lifecycle, grant editor, schema, Portal, release atau rollout. Status REVISION_REQUIRED terbatas bukti JPEG, bukan temuan bahwa JPEG gagal atau penolakan implementasi dasar.
 
+#### Bukti revisi — JPEG end-to-end
+
+Mode `AuditJpeg` pada `tests/http-profile-photo.ps1` lulus **11 pemeriksaan** pada APP lab disposable dengan PHP 8.2.12, CI4 4.7.6, MariaDB 10.4.32 loopback, folder upload terisolasi, audited v2 dan epoch off. Gunakan fixture bersih tanpa foto JPEG uji yang sama, `CRB_LAB_V2=1`, `CRB_LAB_AUDIT=1`, `CRB_LAB_PROFILE_PHOTO=1` pada server lab, lalu jalankan skrip dengan `-DbPort <port-db> -HttpPort <port-http> -Mode AuditJpeg`.
+
+| Ekspektasi | Hasil aktual |
+|---|---|
+| JPEG sintetis asli dikirim sebagai multipart dengan nama `client.png`; DB harus merujuk nama `.jpg` baru dari server | Lulus: HTTP 303, referensi baru berbentuk `foto-profil_<id>_<acak>.jpg`, dan byte file sama persis dengan unggahan. |
+| Router fixture harus menyajikan JPEG statis dengan tipe dan header yang benar | Lulus: HTTP 200, `Content-Type: image/jpeg`, `X-Content-Type-Options: nosniff`, dan byte respons sama dengan unggahan. |
+| Perubahan harus menambah tepat satu event dengan snapshot sendiri, label tetap, dan UTC | Lulus: `profile.photo.changed`, ID/username aktor dan target sesuai, `Ganti foto profil`, timestamp dalam 60 detik dari UTC DB. |
+| Unggah ulang JPEG identik tidak boleh menulis ulang file, referensi, timestamp, atau audit | Lulus: HTTP 303; referensi, timestamp profil, jumlah event, daftar file, byte dan waktu modifikasi file tetap. |
+
+Tidak ada perubahan source runtime; bukti ini hanya menutup kekurangan cakupan JPEG pada uji sebelumnya. Tidak mengulang suite lain dan tidak menguji kompresi browser, hosting aktual, race/crash, atau commit tidak pasti.
+
 ## 6. Penutupan dokumen sementara
 
 Setelah seluruh tahap disetujui pemilik, pindahkan keputusan final ke modul-hak-akses.md, Konsep.md dan modul-profil.md bila relevan; selaraskan daftar-kerja.md, log-ai.md, ARSITEKTUR.md, README.md, COMMAND.md sesuai perubahan nyata. Pertahankan bukti uji dan histori yang diperlukan; jangan duplikasi dokumen konsep. Konsolidasikan kebutuhan dan keputusan final dari tambahan-kebutuhan-hak-akses.md ke dokumentasi permanen tanpa menyalin seluruh diskusi; hapus kedua dokumen sementara dalam commit penutupan setelah review dan izin pemilik. Pertahankan publish-hak-akses.md jika tetap menjadi panduan migrasi yang berguna; hindari redundansi. Riwayat tetap tersedia di Git.
