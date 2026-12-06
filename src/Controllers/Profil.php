@@ -515,8 +515,9 @@ class Profil extends BaseController
                 return $reply(403, 'Forbidden');
             }
             $profiles = $db->protectIdentifiers('user_profil', true);
-            $row = $db->query("SELECT perusahaan, whatsapp, telegram, alamat FROM {$profiles}"
-                . ' WHERE id = ? AND user_id = ? FOR UPDATE', [$profileId, $actorId]);
+            $selectProfile = "SELECT perusahaan, whatsapp, telegram, alamat FROM {$profiles}"
+                . ' WHERE id = ? AND user_id = ? FOR UPDATE';
+            $row = $db->query($selectProfile, [$profileId, $actorId]);
             if ($row === false) {
                 throw new RuntimeException('Profile row lock failed.');
             }
@@ -530,6 +531,12 @@ class Profil extends BaseController
                 if (! $db->table('user_profil')->where('id', $profileId)->where('user_id', $actorId)
                     ->update($changes + ['updated_at' => Time::now()->toDateTimeString()]) || $db->affectedRows() !== 1) {
                     throw new RuntimeException('Profile update failed.');
+                }
+                // Verify every field, including untouched fields, before recording the event.
+                $persisted = $db->query($selectProfile, [$profileId, $actorId]);
+                if ($persisted === false || $persisted->getRowArray() !== array_replace($before, $changes)
+                    || ! $db->transStatus()) {
+                    throw new RuntimeException('Persisted profile info differs from expected values.');
                 }
                 $audit->appendOwnProfileInfoChange($actor, array_keys($changes));
             }

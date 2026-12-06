@@ -864,6 +864,12 @@ Baseline implementasi CORE `7763076325812a430ddd253fa5e01adff7d12d2b`, APP lab `
 
 Status: REVISION_REQUIRED, bukan penolakan seluruh implementasi. Koreksi menegakkan kontrak CORE-20261206-01 yang sudah disetujui, tidak mengubah keputusan pemilik.
 
+#### Bukti revisi — verifikasi nilai persisten profil
+
+- Setelah UPDATE, baca ulang keempat field dengan query terkunci untuk ID profil dan pemilik yang sama, masih dalam transaksi. Bandingkan ketat dengan nilai sebelum UPDATE yang digabung dengan perubahan ternormalisasi. Jika query gagal, row hilang, nilai menyimpang, atau transaksi tidak sehat, rollback sebelum append. Jalur no-op, gate, label dan snapshot tidak berubah.
+- Uji 6 Desember 2026 WIB: APP lab [harness `b0d6efd`](https://github.com/cirebonweb/cirebonweb-app/commit/b0d6efdf7967cc2639d4f518a14345f7e9a6a334), MariaDB MySQLi sementara loopback, schema fresh dan data sintetis. Lulus 28 pemeriksaan HTTP/DB: penyimpanan sah satu event, no-op tanpa mutasi/event, audit gagal rollback, serta dua trigger fixture yang masing-masing mengubah field diminta atau field absen. Keduanya menghasilkan HTTP 500, profil/timestamp kembali, jumlah event tetap; tidak ada trigger tersisa. Lint PHP dan pemeriksaan diff terarah lulus.
+- Tidak mengulang suite yang tidak terdampak. Tidak menguji konkurensi lintas proses/driver lain; tidak mengubah schema aplikasi, Portal MA, epoch, reader atau status release. Hanya untuk review paket ini.
+
 ## 6. Penutupan dokumen sementara
 
 Setelah seluruh tahap disetujui pemilik, pindahkan keputusan final ke modul-hak-akses.md, Konsep.md dan modul-profil.md bila relevan; selaraskan daftar-kerja.md, log-ai.md, ARSITEKTUR.md, README.md, COMMAND.md sesuai perubahan nyata. Pertahankan bukti uji dan histori yang diperlukan; jangan duplikasi dokumen konsep. Konsolidasikan kebutuhan dan keputusan final dari tambahan-kebutuhan-hak-akses.md ke dokumentasi permanen tanpa menyalin seluruh diskusi; hapus kedua dokumen sementara dalam commit penutupan setelah review dan izin pemilik. Pertahankan publish-hak-akses.md jika tetap menjadi panduan migrasi yang berguna; hindari redundansi. Riwayat tetap tersedia di Git.
