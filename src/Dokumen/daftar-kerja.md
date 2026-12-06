@@ -6,6 +6,12 @@ melanjutkan pekerjaan tanpa mengandalkan riwayat percakapan.
 
 **Pembaruan terakhir:** [log-ai.md](log-ai.md)
 
+## Status kandidat pengembangan (7 Desember 2026)
+
+Checklist lama di bawah merupakan baseline historis, bukan acceptance seluruh CORE. Kontrak terkonsolidasi: [Hak Akses](modul-hak-akses.md), [Profil/Sesi](modul-profil.md), [Log](modul-log.md), [Publish](publish-hak-akses.md). Bukti dan status paket pada [kerja-hak-akses](kerja-hak-akses.md), termasuk CORE-0002/0003/0004 diterima teknis terbatas. Jangan mengubah checkbox historis menjadi lulus hanya karena kandidat berbeda diterima. DOC-02 konsolidasi tanpa penghapusan material.
+
+Pekerjaan terbuka: Remember Me saat login; kontrak writer Akun/kredensial, lifecycle dan editor grant tertutup; epoch B2(a) ditunda belum lulus/off, B2(b) tertutup; HA-04 opsional; HA-05 fresh APP/compatibility existing, override, audit keamanan, dependency dan gerbang release. Integrasi/rollout memerlukan persetujuan terpisah. Audit log bisnis vs audit CORE bukan penghapusan log otomatis.
+
 ## Arti status
 
 - `[ ]` Null: Belum dikerjakan, belum dibuat, atau belum diuji.
