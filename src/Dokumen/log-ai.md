@@ -5,6 +5,8 @@ Dokumen ini melengkapi [daftar-kerja.md](daftar-kerja.md) sebagai riwayat sesi.
 
 ## Panduan penulisan
 
+Untuk pekerjaan paket terbaru, gunakan dokumen kerja, acceptance dan tautan bukti di master modul; tidak perlu menduplikasi laporan teknis ke log sesi ini. Konsolidasi 7 Desember: [Hak Akses](modul-hak-akses.md), [Profil](modul-profil.md), [Log](modul-log.md), [Publish](publish-hak-akses.md). Entri historis di bawah tetap utuh.
+
 - Tulis entri terbaru di bagian atas (urutan kronologis terbalik).
 - Awali setiap entri dengan heading tanggal/waktu dan identitas model AI.
 - Gunakan label perubahan:
