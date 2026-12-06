@@ -18,6 +18,8 @@ keputusan dicatat pada `src/Dokumen/tinjauan-dokumentasi.md` selama masih ada te
 
 ---
 
+**Pemisahan versi:** contoh route/filter dan hook legacy pada dokumen ini tidak otomatis berlaku pada kandidat v2. Kontrak utama: [hak akses v2](src/Dokumen/modul-hak-akses.md#11-kontrak-kandidat-v2--opt-in-bukan-default-rilis), [profil/sesi](src/Dokumen/modul-profil.md), [audit](src/Dokumen/modul-log.md) dan [publish](src/Dokumen/publish-hak-akses.md). Default legacy tetap; acceptance kandidat terbatas bukan release.
+
 ## 1. Dua kebutuhan pemilik paket
 
 Pemilik core memakai paket ini untuk dua hal berbeda, dan keduanya tidak boleh saling menimpa:
