@@ -3,6 +3,21 @@
 Tanggal: 2 Desember 2026  
 Status: masukan pemilik untuk evaluasi GPT Chat dan GPT Cline CORE; bukan instruksi implementasi langsung, persetujuan kandidat, atau perubahan roadmap.
 
+## Pemetaan konsolidasi — 7 Desember 2026
+
+Sumber kebutuhan historis dipertahankan lengkap. Kontrak terbaru dan acceptance terbatas dipetakan sebagai berikut; tidak mengubah keputusan bisnis APP.
+
+| Kebutuhan | Tujuan master |
+|---|---|
+| 15 — freshness | [Hak Akses, §11.1](modul-hak-akses.md#111-tingkat-umum-dan-permission); request baru setelah commit, bukan in-flight |
+| 16 — audit | [Modul Log](modul-log.md), pembagian schema dan event yang tersedia; CORE-0004 reader diterima terbatas |
+| 17 — direct permission tanpa expiry | [Hak Akses, §11.1](modul-hak-akses.md#111-tingkat-umum-dan-permission); troubleshooting sementara HA-04 tetap terpisah |
+| 18 — transfer dan riwayat ID | [Hak Akses §11.4](modul-hak-akses.md#114-c2a--command-internal-bukan-endpoint) dan [Modul Log](modul-log.md); review eksplisit, bukan auto-revoke saat kehilangan satu group; efek eligibility APP perlu policy aktivitas |
+| 19–20 — identitas tetap/reaktivasi | [Profil dan sesi](modul-profil.md#sesi-normal-dan-lifecycle--batas-kontrak); kontrak lifecycle belum dibuka, bukan izin mutasi akun |
+| §3–4, audit dan uji | [Modul Log](modul-log.md#5-bukti-acceptance-dan-batas), [Hak Akses](modul-hak-akses.md#115-bukti-dan-asal-kontrak), [Profil](modul-profil.md#bukti-penerimaan-dan-batas). Rancangan user_log tunggal sudah digantikan CORE-20261205-03; filter pelaku historis bukan fitur reader yang diterima saat ini. |
+
+Pertahankan pertanyaan/keputusan yang bergantung pada policy bisnis atau operasi tertutup. Tidak menutup kebutuhan pengujian lifecycle, kredensial, retensi, override dan grant editor. Perubahan label group bukan event membership. Dokumen ini masih diperlukan sebagai bukti asal, termasuk rujukan historis lintas repo; tidak dihapus sampai review pemetaan/tautan dan izin terpisah.
+
 ## 1. Kedudukan dokumen
 
 Dokumen tambahan sementara ini merangkum keputusan dan usulan baru dari persiapan meeting hak akses Portal MA (Pertanyaan 15–20). Dibuat terpisah agar tidak menimpa dokumen kerja kolaborasi CORE.
