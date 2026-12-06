@@ -29,6 +29,8 @@ APP (D:\xampp\htdocs\cirebonweb-app)  = menentukan kebutuhan dan kebijakan proye
 
 ## Indeks Modul CORE
 
+Kandidat v2 epoch off: kontrak audit pengguna/profil, schema dan reader yang diterima teknis terbatas dirujuk pada [modul-log.md](modul-log.md). Tidak mengubah default legacy atau menyatakan rilis.
+
 Daftar ini disusun dari fitur yang saat ini tersedia di `src/`, bukan dari
 struktur folder semata. Satu modul dapat menggunakan controller, route,
 library, model, view, helper, konfigurasi, dan aset sekaligus. Komponen
