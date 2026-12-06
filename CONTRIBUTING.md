@@ -34,8 +34,7 @@ Dokumen di root mengikuti konsep yang telah diputuskan pada `src/Dokumen/Konsep.
 dan rincian modul yang dirujuknya. `daftar-kerja.md` mencatat status pengujian,
 sedangkan `log-ai.md` merupakan riwayat pekerjaan, bukan pengganti keputusan
 konsep. Jika acuan saling bertentangan atau berbeda dari implementasi dan
-memerlukan keputusan pemilik, catat pertanyaannya dalam
-`src/Dokumen/tinjauan-dokumentasi.md`; jangan mengubah konsep secara sepihak.
+memerlukan keputusan pemilik, catat pertanyaannya pada dokumen kerja domain aktif atau usulan terarah yang dirujuk dari daftar kerja; jangan mengubah konsep secara sepihak.
 Tutup temuan dengan bukti dan referensi keputusan. Konsolidasikan kontrak stabil secara bertahap; jangan hapus dokumen sementara sebelum inventaris aturan unik, bukti, tautan masuk, review dan izin maintainer/pemilik. File tinjauan dibuat hanya bila diperlukan; catatan 30 November pada log-ai menjelaskan penutupan tinjauan terdahulu. Pertahankan histori Git dan bedakan legacy, kandidat, acceptance terbatas, release dan deployment.
 
 ---
