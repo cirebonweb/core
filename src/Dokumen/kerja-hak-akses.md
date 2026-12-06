@@ -8,6 +8,19 @@ DOC-02: kontrak stabil kandidat opt-in v2/epoch off telah dipetakan ke [Hak Akse
 
 Pekerjaan yang tetap terbuka: indikator Remember Me pada login, evaluasi kontrak Akun/kredensial/recovery, editor grant/lifecycle tertutup, epoch B2(a) ditunda belum lulus dan off/B2(b) tertutup, HA-04 opsional, HA-05 fresh install/compatibility/override/dependency dan gerbang acceptance akhir. Penutupan dokumen menunggu audit aturan unik, bukti, tautan dan persetujuan terpisah. Jangan menganggap CORE-0002/0003/0004 ACCEPTED terbatas sebagai release.
 
+### Pemetaan dan audit DOC-02 (selektif, tanpa penghapusan)
+
+| Sumber kerja | Tujuan / status |
+|---|---|
+| §2, HA-01/02/03A, C2A, C3 User List | [Hak Akses §11](modul-hak-akses.md#11-kontrak-kandidat-v2--opt-in-bukan-default-rilis); keputusan dan bukti lama tetap |
+| HA-03B kontrak 15–20 | [Pemetaan kebutuhan](tambahan-kebutuhan-hak-akses.md#pemetaan-konsolidasi--7-desember-2026); scope bisnis tetap APP |
+| B1/B2(a)/B2(b), penyederhanaan sesi | [Profil/Sesi](modul-profil.md#sesi-normal-dan-lifecycle--batas-kontrak); eksperimen dan blocker detail tetap pada dokumen ini, tidak diulang |
+| C1, CORE-20261205-03, koreksi migration | [Modul Log](modul-log.md) dan [Publish](publish-hak-akses.md); upgrade historis bukan bukti revisi fresh |
+| CORE-0002/0003/0004 | [Profil](modul-profil.md#bukti-penerimaan-dan-batas), [Log](modul-log.md#5-bukti-acceptance-dan-batas); acceptance terbatas dan rujukan SHA |
+| Root, Konsep, daftar kerja, log AI dan APP lab tests | Indeks, semantik legacy/v2 dan prosedur sinkronisasi, status historis tidak ditimpa |
+
+Audit terarah 7 Des: 106 tautan Markdown internal pada 13 dokumen CORE cocok dengan file/heading yang diperiksa; 17 anchor bukti pada baseline e372339 cocok. Pemeriksaan heading statis, bukan crawl/render GitHub seluruh repo. Pencarian referensi menunjukkan tambahan-kebutuhan juga disebut pada laporan historis Portal 09I; jangan hapus atau ubah histori itu. audit-core-2026-11-30.md adalah file lokal untracked menurut laporan HA-01, bukan master remote; tinjauan-dokumentasi.md telah ditutup 30 November menurut log-ai/daftar-kerja (referensi historis/proses, bukan pekerjaan aktif). Pencarian indeks dapat tertinggal; inventaris seluruh tautan masuk/anchor lintas repo dan aturan unik eksperimen/operasi tertutup belum dinyatakan lengkap. Belum ada izin pengurangan/penghapusan. Kandidat penutupan paling awal tambahan-kebutuhan setelah pemeriksaan menyeluruh dan review pemilik; kerja-hak-akses tetap aktif sebagai sumber blocker, kontrak yang belum dibuka dan bukti. Pertahankan publish-hak-akses sebagai prosedur kompatibilitas. Tidak perlu membuat arsip duplikat; tautkan snapshot Git permanen jika kelak disetujui.
+
 ## 1. Baseline dan aturan kolaborasi
 
 - CORE: main `a1001132dd733336f8233d2e4a5f56bb8dae23dc`, rilis 1.0.6 (30 November 2026). Portal MA: main `d29c022721f23aa6ff3fb2985768b4e7f568dca2`, composer.lock CORE 1.0.5, constraint ^1.0. Selalu cek ulang main, tag, status lokal dan diff sebelum bekerja.
