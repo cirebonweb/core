@@ -16,7 +16,10 @@ Paket ini dirancang untuk mendukung maintainer, peserta magang, dan developer ya
 | `ARSITEKTUR.md` | maintainer core | Ringkasan arsitektur berdasarkan konsep internal |
 | `src/Dokumen/Konsep.md` | maintainer core | **Acuan konsep utama** dan indeks modul CORE |
 | `src/Dokumen/modul-hak-akses.md` | maintainer core | Keputusan dan perilaku modul hak akses |
-| `src/Dokumen/modul-profil.md` | maintainer core | Batas CORE/APP, hook, dan override profil |
+| `src/Dokumen/modul-profil.md` | maintainer core | Batas CORE/APP, profil dan sesi |
+| `src/Dokumen/modul-log.md` | maintainer core | Kontrak audit pengguna/profil |
+| `src/Dokumen/publish-hak-akses.md` | maintainer core | Panduan kompatibilitas dan migrasi |
+
 | `src/Dokumen/daftar-kerja.md` | maintainer core | Status implementasi dan bukti pengujian |
 
 ### Di mana dokumentasi sebaiknya ditulis?
@@ -33,7 +36,7 @@ sedangkan `log-ai.md` merupakan riwayat pekerjaan, bukan pengganti keputusan
 konsep. Jika acuan saling bertentangan atau berbeda dari implementasi dan
 memerlukan keputusan pemilik, catat pertanyaannya dalam
 `src/Dokumen/tinjauan-dokumentasi.md`; jangan mengubah konsep secara sepihak.
-Hapus temuan yang telah selesai, dan hapus file tinjauan jika tidak ada temuan tersisa.
+Tutup temuan dengan bukti dan referensi keputusan. Konsolidasikan kontrak stabil secara bertahap; jangan hapus dokumen sementara sebelum inventaris aturan unik, bukti, tautan masuk, review dan izin maintainer/pemilik. File tinjauan dibuat hanya bila diperlukan; catatan 30 November pada log-ai menjelaskan penutupan tinjauan terdahulu. Pertahankan histori Git dan bedakan legacy, kandidat, acceptance terbatas, release dan deployment.
 
 ---
 
