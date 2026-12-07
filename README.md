@@ -116,6 +116,9 @@ php spark shield:setup
 php spark cirebonweb:publish --all --force
 ```
 
+* Untuk kandidat main, selesaikan konfigurasi keamanan native Shield sebelum
+  request HTTP pertama: ikuti [konfigurasi setelah publish](COMMAND.md#konfigurasi-setelah-publish),
+  termasuk CSRF berbasis sesi. Publish saja tidak menyetel `Security.php`.
 * CORE tidak menyediakan template `AuthGroups.php`. Kelola daftar group dan
   default registrasi melalui `app/Config/AuthGroups.php` standar Shield sesuai
   kebutuhan APP. Pastikan group yang digunakan policy, fitur User List, dan
