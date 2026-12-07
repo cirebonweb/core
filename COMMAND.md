@@ -114,8 +114,13 @@ sambutan. File yang telah dikustomisasi tidak ditimpa tanpa `--force`.
 Nilai `.env` seperti URL, koneksi database, dan kunci enkripsi tetap khusus
 lingkungan APP dan tidak dipublish. Pastikan konfigurasi database valid sebelum
 menjalankan migrasi. Alias `session` dan `group` disediakan pada konfigurasi
-filter hasil publish. Filter CSRF nonaktif secara bawaan; aktifkan setelah
-mengaudit semua form dan request AJAX.
+filter hasil publish. Pada template kandidat main, filter CSRF aktif global.
+Sebelum request HTTP pertama, set `Config\\Security::$csrfProtection = 'session'`
+pada `app/Config/Security.php` (atau override `.env` `security.csrfProtection = session`).
+Ini prasyarat native Shield Session Authenticator; `Security.php` tidak dipublish
+CORE. Periksa nilai efektif, pertahankan filter CSRF dan uji token form/AJAX
+termasuk regenerasi; jangan menonaktifkan filter untuk menghindari error.
+Pada APP existing, gabungkan pengaturan tanpa menimpa kustomisasi.
 
 CORE tidak menyediakan template `AuthGroups.php`. APP mengelola daftar group
 dan default registrasi melalui `app/Config/AuthGroups.php` standar Shield.
