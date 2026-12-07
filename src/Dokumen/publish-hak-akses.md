@@ -4,7 +4,7 @@ Template baru tetap legacy. Untuk APP existing gunakan `php spark
 cirebonweb:publish --config --views --dry-run` dan gabungkan perubahan manual;
 jangan gunakan `--force` pada konfigurasi APP. Matikan auto-route dan pagecache
 untuk route privat; jangan cache respons login atau session lewat proxy. CSRF
-global harus tetap aktif. Pastikan token AJAX konsisten dengan konfigurasi
+global harus tetap aktif dengan CSRF berbasis sesi sesuai [konfigurasi setelah publish](../../COMMAND.md#konfigurasi-setelah-publish). Pastikan token AJAX konsisten dengan konfigurasi
 regenerasi (perbarui token klien, atau pilih token sesi stabil yang divalidasi
 oleh filter). Template tidak memasang Debug Toolbar sebagai filter wajib.
 Pastikan tabel sesi DatabaseHandler telah dimigrasi, gunakan cookie Secure di
