@@ -12,7 +12,7 @@ $pageTitle = $currentMenu['label'] ?? ($pageTitle ?? '');
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta http-equiv="X-UA-Compatible" content="ie=edge">
-  <meta name="csrf-token" content="<?= csrf_hash() ?>">
+  <meta name="csrf-token" content="<?= esc(csrf_hash(), 'attr') ?>" data-header="<?= esc(csrf_header(), 'attr') ?>" data-field="<?= esc(csrf_token(), 'attr') ?>">
 
   <title><?= esc($pageTitle) . ' | ' . esc(setting('App.siteNama') ?: 'Nama Situs') ?></title>
   <link rel="apple-touch-icon" sizes="180x180" href="<?= base_url('upload/logo/' . (setting('App.logoIkon180') ?: 'crb-icon-180.png')) ?>">
