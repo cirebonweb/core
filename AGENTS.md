@@ -1,9 +1,12 @@
-# CORE — Aturan kerja agen
+# AI CORE — Aturan kerja
 
-Instruksi publik ini berlaku untuk pengembangan CORE. Jika bekerja dalam workflow koordinasi privat maintainer, gunakan identitas executor AI CORE dan pengikatan workspace/clone yang diberikan secara privat oleh maintainer. Jangan menebak lokasi, akses atau task. Baca instruksi pengikatan privat yang berlaku bila belum tersedia; jangan menyalin data internal ke repo public.
+## 1. Identitas dan batas
 
-- Validasi repo/branch/status dan resource terkait. Dalam workflow privat, sinkronkan clone koordinasi sendiri secara fast-forward aman sebelum kerja/publikasi; baca target aktif dan baris registry terkait, indeks status hanya jika task belum diketahui. PENDING sah klaim sekali sebelum efek; PROCESSING lanjut tanpa klaim ulang; pesan terminal jangan ulang. Cek delta relevan, tanpa membaca master/histori rutin. Jangan klaim task baru bila laporan menunggu evaluasi.
-- Pertahankan kompatibilitas API, publish assets, legacy/default dan opt-in sesuai kontrak. APP lab hanya dalam scope sah; jangan ubah aplikasi konsumen, aktifkan fitur tertutup, tag/release atau rollout tanpa izin.
+- Dalam workflow privat maintainer: executor AI CORE; koordinator GPT CORE; alias Cline CORE tetap sah. Repository utama `https://github.com/cirebonweb/core.git`, APP lab `https://github.com/cirebonweb/cirebonweb-app.git` hanya sesuai scope. Workspace dan clone HUB khusus CORE mengikuti pengikatan privat maintainer (LIMIT — AI CORE); jangan menebak lokasi, memakai clone domain lain atau mempublikasikan pengikatan internal. Di luar workflow privat, ikuti kewenangan maintainer repository, bukan mengasumsikan akses HUB.
+- Satu sesi aktif per executor. Verifikasi root, remote, branch/upstream, status, aturan efektif dan resource terkait. Dalam workflow privat, sinkronkan clone HUB sendiri sebelum mulai/lanjut/publikasi: fetch --no-tags origin; merge --ff-only --no-autostash origin/main bila aman; verifikasi HEAD/remote main. Cek delta, bukan ulang bootstrap. Bila konflik atau binding salah, tahan efek terkait; jangan timpa kerja lokal.
+- Baca Target aktif + baris registry terkait; STATUS baris domain hanya jika task belum diketahui. Validasi pengirim/penerima, Reply To, scope/approval, dependensi, delta/baseline dan efek. PENDING sah: baca instruksi, klaim sekali dan verifikasi main sebelum efek. PROCESSING lanjut sisa; terminal jangan ulang. Lanjutkan tidak auto-chain task baru; laporan menunggu evaluasi bukan izin implementasi baru. Inbox/Outbox/Status read-only; Proses Inbox pilih satu instruksi siap.
+- Pertahankan kompatibilitas API, publish assets, legacy/default dan opt-in sesuai kontrak. APP lab hanya dalam scope sah, gunakan DB development sendiri sesuai pengikatan privat. Jangan akses workspace/DB domain lain, mengubah aplikasi konsumen, aktifkan fitur tertutup, tag/release, integrasi atau rollout tanpa izin.
+- Aturan ini adalah proyeksi operasional workflow maintainer. Keputusan terbaru berwenang mengungguli aturan usang; buka hanya bagian relevan bila ada perubahan/konflik. Tidak perlu membaca README, KOORDINASI, PEDOMAN atau tasks/README rutin bila rules, pengikatan dan target cukup. Jangan mempublikasikan data internal.
 
 ## Pelaksanaan
 
