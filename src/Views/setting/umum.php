@@ -4,6 +4,7 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('konten') ?>
+<?php $bolehKelola = crb_access_action('vendor.setting-umum', 'kelola'); ?>
 <section class="content">
     <div class="container-fluid">
         <div class="row justify-content-md-center">
@@ -15,7 +16,7 @@
                             <li class="nav-item"><a class="nav-link active" href="#sistem" data-toggle="tab">Sistem</a></li>
                             <li class="nav-item"><a class="nav-link" href="#situs" data-toggle="tab">Situs</a></li>
                             <li class="nav-item"><a class="nav-link" href="#logo" data-toggle="tab">Logo</a></li>
-                            <?php if (crb_access_action('vendor.setting-umum', 'kelola')): ?>
+                            <?php if ($bolehKelola): ?>
                                 <li class="nav-item"><a class="nav-link" href="#smtp" data-toggle="tab">Smtp</a></li>
                             <?php endif ?>
                         </ul>
@@ -23,30 +24,33 @@
 
                     <div class="card-body">
                         <div class="tab-content">
-
-                            <fieldset <?= crb_access_action('vendor.setting-umum', 'kelola') ? '' : 'disabled' ?>>
                             <!-- sistem -->
                             <div class="tab-pane active fade show" id="sistem">
-                                <?= $this->include('Cirebonweb\setting\umum\sistem') ?>
+                                <fieldset<?= $bolehKelola ? '' : ' disabled' ?>>
+                                    <?= $this->include('Cirebonweb\setting\umum\sistem') ?>
+                                </fieldset>
                             </div>
-                            <!-- /.tab-pane situs -->
+                            <!-- /.tab-pane sistem -->
 
                             <!-- situs -->
                             <div class="tab-pane fade" id="situs">
-                                <?= $this->include('Cirebonweb\setting\umum\situs') ?>
+                                <fieldset<?= $bolehKelola ? '' : ' disabled' ?>>
+                                    <?= $this->include('Cirebonweb\setting\umum\situs') ?>
+                                </fieldset>
                             </div>
                             <!-- /.tab-pane situs -->
 
                             <!-- logo -->
                             <div class="tab-pane fade" id="logo">
-                                <?= $this->include('Cirebonweb\setting\umum\logo') ?>
+                                <fieldset<?= $bolehKelola ? '' : ' disabled' ?>>
+                                    <?= $this->include('Cirebonweb\setting\umum\logo') ?>
+                                </fieldset>
                             </div>
                             <!-- /.tab-pane logo -->
-                            </fieldset>
 
                             <!-- smtp -->
                             <div class="tab-pane fade" id="smtp">
-                                <?php if (crb_access_action('vendor.setting-umum', 'kelola')): ?>
+                                <?php if ($bolehKelola): ?>
                                     <?= $this->include('Cirebonweb\setting\umum\smtp') ?>
                                 <?php endif ?>
                             </div>
