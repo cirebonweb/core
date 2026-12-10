@@ -29,6 +29,27 @@ diselaraskan saat menerima pembaruan.
 > Flag ini menimpa file yang berbeda, bukan menggabungkan kode. Periksa rencana
 > dengan `--dry-run` terlebih dahulu.
 
+### Upgrade development dari 1.0.5 atau 1.0.6 ke 1.0.7
+
+Sebelum upgrade, hentikan penulisan dan siapkan snapshot database, kode APP,
+`composer.lock`, konfigurasi serta aset hasil publish yang cocok. Setelah
+memasang paket kandidat, jalankan migrasi namespace Settings, Shield, lalu
+`Cirebonweb` (`php spark migrate -n Cirebonweb`). Jangan jalankan bersamaan
+dengan salinan migrasi CORE di namespace APP. Periksa hasil aktual dan
+`php spark migrate:status` sebelum membuka kembali APP; jangan seed ulang.
+
+Migrasi `SelaraskanTimestampLegacy` mengganti nama kolom timestamp lama pada
+`user_profil`, `auth_sesi`, dan `log_email` tanpa menghapus baris. Migrasi
+melewati pasangan yang sudah memakai nama baru dan menolak pasangan ambigu.
+Jika upgrade harus dibatalkan, pulihkan snapshot ke skema bersih bersama kode,
+lock, konfigurasi, dan aset versi sebelumnya; jangan gunakan migrasi `down`
+untuk menebak nama kolom semula atau mengimpor dump di atas skema yang parsial.
+
+Tinjau `php spark cirebonweb:publish --all --dry-run` dan gabungkan perubahan
+konfigurasi, layout, profil, dan aset secara selektif. Pertahankan konfigurasi
+CSRF native dan policy APP. Jalur ini untuk development/demo; bukan jaminan
+kompatibilitas semua override APP atau kesiapan produksi.
+
 Dirancang untuk maintainer, peserta magang, dan sistem yang scalable, dengan mengutamakan kejelasan, kemudahan audit, serta kendali frontend.
 Admin dashboard modular berbasis **CodeIgniter 4+** dan **AdminLTE 3.2**. Fitur yang tersedia:
 
