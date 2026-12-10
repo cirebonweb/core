@@ -6,7 +6,7 @@ Status: Penyederhanaan sesi normal diterima teknis terbatas. Revisi roadmap dise
 
 DOC-02: kontrak stabil kandidat opt-in v2/epoch off telah dipetakan ke [Hak Akses](modul-hak-akses.md#11-kontrak-kandidat-v2--opt-in-bukan-default-rilis), [Profil dan Sesi](modul-profil.md), [Log](modul-log.md), serta [Panduan Publish](publish-hak-akses.md). Bagian historis di bawah dipertahankan untuk keputusan, expected/actual, batas uji, SHA dan anchor yang dirujuk task. Gunakan kontrak konsolidasi bersama keputusan aktif; jika ada ketidaksesuaian, rekonsiliasi dahulu, jangan memilih diam-diam. Tidak ada penghapusan atau perubahan runtime.
 
-Pekerjaan yang tetap terbuka: indikator Remember Me pada login, evaluasi kontrak Akun/kredensial/recovery, editor grant/lifecycle tertutup, epoch B2(a) ditunda belum lulus dan off/B2(b) tertutup, HA-04 opsional, HA-05 fresh install/compatibility/override/dependency dan gerbang acceptance akhir. Penutupan dokumen menunggu audit aturan unik, bukti, tautan dan persetujuan terpisah. Jangan menganggap CORE-0002/0003/0004 ACCEPTED terbatas sebagai release.
+Pekerjaan terbuka lainnya: evaluasi kontrak Akun/kredensial/recovery, editor grant/lifecycle tertutup, HA-04 opsional dan HA-05 compatibility/override/dependency. Tindak lanjut koreksi autentikasi tertunda berada pada tiket privat maintainer; catatan di bawah adalah bukti historis, bukan antrean aktif. Batas kontrak pada master modul tetap. Jangan menganggap acceptance terbatas sebagai release.
 
 ### Pemetaan dan audit DOC-02 (selektif, tanpa penghapusan)
 
