@@ -14,12 +14,12 @@ use RuntimeException;
 
 final class AuthEpoch
 {
-    /** Exact opt-in; malformed values never mean legacy mode. */
+    /** The experimental fence is unavailable in this distribution. */
     public static function enabled(): bool
     {
         return match (env('crb.authEpoch', 'off')) {
             'off' => false,
-            'on' => true,
+            'on' => throw new RuntimeException('CORE auth epoch is not available in this release.'),
             default => throw new RuntimeException('Invalid CORE auth epoch mode.'),
         };
     }

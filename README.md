@@ -8,8 +8,8 @@
 
 ## [Rilis](https://github.com/cirebonweb/core/releases)
 
-Versi CORE: **1.0.6**. APP baru dapat memasang rilis stabil terbaru dengan
-`composer require cirebonweb/core`.
+Versi CORE: **1.0.7 — Development / Demo Ready**. Untuk APP development gunakan
+`composer require cirebonweb/core:1.0.7`.
 
 Cirebonweb CI4+ adalah paket admin dashboard berbasis CodeIgniter 4. Pasang
 paket ini dan publish sumber daya bootstrap-nya dengan `php spark
@@ -29,21 +29,13 @@ diselaraskan saat menerima pembaruan.
 > Flag ini menimpa file yang berbeda, bukan menggabungkan kode. Periksa rencana
 > dengan `--dry-run` terlebih dahulu.
 
-### Upgrade development dari 1.0.5 atau 1.0.6 ke 1.0.7
+### Instalasi development 1.0.7
 
-Sebelum upgrade, hentikan penulisan dan siapkan snapshot database, kode APP,
-`composer.lock`, konfigurasi serta aset hasil publish yang cocok. Setelah
-memasang paket kandidat, jalankan migrasi namespace Settings, Shield, lalu
-`Cirebonweb` (`php spark migrate -n Cirebonweb`). Jangan jalankan bersamaan
-dengan salinan migrasi CORE di namespace APP. Periksa hasil aktual dan
-`php spark migrate:status` sebelum membuka kembali APP; jangan seed ulang.
-
-Migrasi `SelaraskanTimestampLegacy` mengganti nama kolom timestamp lama pada
-`user_profil`, `auth_sesi`, dan `log_email` tanpa menghapus baris. Migrasi
-melewati pasangan yang sudah memakai nama baru dan menolak pasangan ambigu.
-Jika upgrade harus dibatalkan, pulihkan snapshot ke skema bersih bersama kode,
-lock, konfigurasi, dan aset versi sebelumnya; jangan gunakan migrasi `down`
-untuk menebak nama kolom semula atau mengimpor dump di atas skema yang parsial.
+Gunakan skema baru atau rebuild hanya skema development yang terbukti disposable,
+termasuk ledger migrasinya. Rilis ini tidak menyediakan upgrade in-place dari
+1.0.5/1.0.6 atau rollback produksi. Untuk data penting, tetap pada versi lama
+sampai prosedur upgrade preservatif dan pemulihan tersedia. Auth epoch tetap
+nonaktif dan tidak dapat diaktifkan dalam rilis ini.
 
 Tinjau `php spark cirebonweb:publish --all --dry-run` dan gabungkan perubahan
 konfigurasi, layout, profil, dan aset secara selektif. Pertahankan konfigurasi
@@ -153,10 +145,13 @@ php spark cirebonweb:publish --all --force
 5. Jalankan migrasi database
 * Pastikan lingkungan APP sudah memiliki pengaturan database yang valid sebelum migrasi
 ```bash
-php spark migrate --all
+php spark migrate -n 'CodeIgniter\Settings'
+php spark migrate -n 'CodeIgniter\Shield'
+php spark migrate -n Cirebonweb
+php spark migrate:status
 ```
-* Migrasi `HapusTabelUserLogin` disertakan hanya untuk membersihkan sisa tabel `user_login`
-  dari versi lama — migrasi ini aman pada instalasi baru
+* Jangan jalankan salinan migrasi CORE dalam namespace APP. Periksa hasil dan ledger
+  sebelum seeding; jangan seed ulang skema berisi data.
 
 6. Jalankan seeder jika diperlukan
 * Seeder merupakan contoh yang disediakan CORE dan tidak dipublish oleh perintah
@@ -178,7 +173,7 @@ php spark serve
 > **Catatan riwayat login:** riwayat login dibaca langsung dari tabel bawaan Shield
 > `auth_logins`. Kolom perangkat / OS / browser diturunkan saat pembacaan dengan
 > mem-parse `auth_logins.user_agent` (helper `crb_device`). Tabel `user_login`
-> milik core sudah dibuang via migrasi `HapusTabelUserLogin` — tidak ada lagi
+> lama tidak dibuat atau dihapus oleh migrasi aktif — tidak ada lagi
 > pelacakan lokasi (negara / wilayah / distrik / zona waktu / ISP).
 
 ## 📄 Lisensi

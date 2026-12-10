@@ -274,8 +274,7 @@ CORE saat ini tidak memakai pelacakan lokasi. Paket `geoip2/maxmind` beserta fal
 (`ipapi.co`, `geojs.io`) sudah dibuang, karena: menambah dependensi berat, bergantung pada layanan
 pihak ketiga, dan lambat (HTTP timeout di setiap request login).
 
-Yang dibuang bukan sekadar kolom, tapi **seluruh tabel `user_login`** — lihat migrasi
-`2026-10-04-140000_HapusTabelUserLogin.php`. Riwayat login sekarang dibaca langsung
+CORE tidak lagi menggunakan tabel `user_login`. Riwayat login sekarang dibaca langsung
 dari tabel bawaan Shield `auth_logins` (`ip_address`, `user_agent`, `date`, `success`,
 `identifier`, `user_id`); kolom perangkat/OS/browser diturunkan saat pembacaan dengan
 mem-parse `user_agent` via helper `crb_device` (di-cache per string UA memakai key
@@ -285,8 +284,8 @@ Yang ikut dibuang: `src/Helpers/crb_geoip_helper.php`, `src/Libraries/UserLoginL
 `src/Models/User/UserLoginModel.php`, migrasi lama `BuatUserLogin.php`, dan key
 `cache_geoip` (dari `crb_cache.json` + halaman setting-cache).
 
-Project yang tabelnya sudah ada perlu menjalankan migration `HapusTabelUserLogin`
-(sekaligus membersihkan sisa `BuatUserLogin` lama yang sudah tidak diterbitkan).
+Migrasi aktif 1.0.7 tidak membuat atau menghapus tabel historis tersebut. Untuk
+development gunakan skema fresh atau rebuild disposable; jangan ubah skema penting.
 
 > `composer.json` `require`: `php ^8.2`, `codeigniter4/framework ^4.7`,
 > `codeigniter4/settings ^2.2`, dan `codeigniter4/shield ^1.4`.
