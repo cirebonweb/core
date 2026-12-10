@@ -11,18 +11,11 @@
 > | `src/Dokumen/modul-*.md` | Rincian konsep modul yang sudah dibahas. |
 > | `README.md` | Penjelasan fitur & cara pakai paket (untuk konsumen, terpisah dari dokumen internal). |
 
-Dokumen root mengikuti keputusan pada `src/Dokumen/Konsep.md` dan rincian modul
-yang dirujuknya. Status pengujian mengikuti `src/Dokumen/daftar-kerja.md`;
-catatan historis tidak menggantikan konsep final. Perbedaan yang belum memiliki
-keputusan dicatat pada dokumen kerja domain yang aktif (misalnya [kerja-hak-akses](src/Dokumen/kerja-hak-akses.md)), dengan status usulan dan rujukan keputusan; jangan membuat kembali tinjauan historis yang sudah ditutup.
+Lihat [indeks modul](src/Dokumen/Konsep.md) untuk fitur dan [panduan hak akses](src/Dokumen/modul-hak-akses.md) untuk konfigurasi default dan v2.
 
----
+## 1. Bootstrap dan penggunaan paket
 
-**Pemisahan versi:** contoh route/filter dan hook legacy pada dokumen ini tidak otomatis berlaku pada kandidat v2. Kontrak utama: [hak akses v2](src/Dokumen/modul-hak-akses.md#11-kontrak-kandidat-v2--opt-in-bukan-default-rilis), [profil/sesi](src/Dokumen/modul-profil.md), [audit](src/Dokumen/modul-log.md) dan [publish](src/Dokumen/publish-hak-akses.md). Default legacy tetap; acceptance kandidat terbatas bukan release.
-
-## 1. Dua kebutuhan pemilik paket
-
-Pemilik core memakai paket ini untuk dua hal berbeda, dan keduanya tidak boleh saling menimpa:
+CORE memisahkan dua kebutuhan APP:
 
 | # | Kebutuhan | Frekuensi | Konsekuensi desain |
 |---|---|---|---|
@@ -120,7 +113,7 @@ Perintah: `php spark cirebonweb:publish [--all|--config|--controllers|--views|--
 | `--force` | modifier | Menimpa file yang isinya sudah diedit app. Tanpa ini, file yang berubah **dilewati**. |
 
 Migrasi CORE berada di `src/Database/Migrations` dan dijalankan langsung dari
-paket dengan `php spark migrate --all`; migrasi tidak dipublish ke APP.
+paket berdasarkan namespace; ikuti [urutan migrasi](COMMAND.md#database-core). Migrasi tidak dipublish ke APP.
 
 > **Khusus `.htaccess`:** `src/Publish/Public/.htaccess` ikut ter-publish lewat `--public`, tapi
 > skeleton CodeIgniter sudah membuat `public/.htaccess` sehingga file dari core **dilewati** kalau
@@ -148,7 +141,7 @@ dikustomisasi, aturan anti-timpa biasa tetap berlaku.
 
 ---
 
-### 4b. Dua aturan yang ditemukan lewat pengujian
+### Helper dan seeder
 
 #### Helper core wajib ber-namespace penuh
 
@@ -187,7 +180,7 @@ hapus data tersebut sebelum menjalankan seeder di lingkungan produksi.
 
 ---
 
-## 4c. Aset publik
+## Aset publik
 
 Perintah `--public` dan `--all` menyalin seluruh isi `src/Publish/Public/`,
 termasuk `plugin/`, `vendor/`, `upload/`, dan `.htaccess`, sesuai konsep yang
@@ -231,7 +224,7 @@ public/plugin/
 │   └── icheck-bootstrap.min.css     # dipakai shield/layout (gaya checkbox icheck)
 ├── datatables/
 │   ├── datatables.min.css           # dipakai Views/plugin/css_tabel.php
-│   └── datatables.min.js            # tabel server-side: user_list, user_login, log_email, cache, optimasi
+│   └── datatables.min.js            # tabel server-side: daftar user, riwayat login, log email, cache, optimasi
 ├── jquery/
 │   ├── jquery.min.js                # jQuery 3.7.1 — template & shield/layout
 │   ├── jquery.validate.min.js       # validasi form (shield login & magic-link)
@@ -256,39 +249,9 @@ public/plugin/
 
 ---
 
-## 4d. Perpindahan aset `dist/` → `vendor/`
+## Riwayat login
 
-Semua file `*.css` dan `*.js` yang sebelumnya di `dist/` sekarang sudah dipindahkan ke `vendor/`.
-Tujuannya: **semua aset bersama di satu folder** (`public/vendor/`) sehingga jelas mana yang bawaan core dan mana yang milik pihak ketiga.
-
-**Dampak:**
-- Semua referensi di `template.php` sudah di-update: `dist/css/` → `vendor/css/`, `dist/js/` → `vendor/js/`.
-- Helper `crb_asset_helper.php` (`versi()`) juga sudah di-update.
-- Folder `dist/` di `src/Publish/Public/` **dihapus**.
-
----
-
-## 4e. GeoIP & tabel `user_login` sudah dihapus sepenuhnya — [SELESAI]
-
-CORE saat ini tidak memakai pelacakan lokasi. Paket `geoip2/maxmind` beserta fallback API
-(`ipapi.co`, `geojs.io`) sudah dibuang, karena: menambah dependensi berat, bergantung pada layanan
-pihak ketiga, dan lambat (HTTP timeout di setiap request login).
-
-CORE tidak lagi menggunakan tabel `user_login`. Riwayat login sekarang dibaca langsung
-dari tabel bawaan Shield `auth_logins` (`ip_address`, `user_agent`, `date`, `success`,
-`identifier`, `user_id`); kolom perangkat/OS/browser diturunkan saat pembacaan dengan
-mem-parse `user_agent` via helper `crb_device` (di-cache per string UA memakai key
-`device_<md5>` dengan TTL `cache_device`).
-
-Yang ikut dibuang: `src/Helpers/crb_geoip_helper.php`, `src/Libraries/UserLoginLibrari.php`,
-`src/Models/User/UserLoginModel.php`, migrasi lama `BuatUserLogin.php`, dan key
-`cache_geoip` (dari `crb_cache.json` + halaman setting-cache).
-
-Migrasi aktif 1.0.7 tidak membuat atau menghapus tabel historis tersebut. Untuk
-development gunakan skema fresh atau rebuild disposable; jangan ubah skema penting.
-
-> `composer.json` `require`: `php ^8.2`, `codeigniter4/framework ^4.7`,
-> `codeigniter4/settings ^2.2`, dan `codeigniter4/shield ^1.4`.
+Riwayat login menggunakan tabel Shield `auth_logins`. Helper `crb_device` menurunkan informasi perangkat dari `user_agent` saat dibaca.
 
 ## 4f. Saat mengedit `*.min.js` hati-hati
 
@@ -321,19 +284,9 @@ writable/json/crb_cache.json  ->  nilai runtime (menang, diisi dari halaman sett
 `Libraries\CacheLibrari` menggabungkan keduanya dan hanya menerima key yang sudah dikenal,
 sehingga form yang disalin/diubah bebas tidak bisa menyuntik key baru ke file.
 
-## 4i. Sesi perangkat (trial tahap satu)
+## Sesi perangkat
 
-Sesi memakai `DatabaseHandler` pada tabel `auth_sesi`. Kolom `timestamp` dikelola
-oleh handler CI4 dan menjadi sumber pemeriksaan aktivitas/kedaluwarsa (2 jam)
-menggunakan waktu database. Kolom `dibuat` disimpan dengan timezone APP untuk
-tampilan pengguna; kolom ini tidak menentukan apakah sesi masih aktif.
-
-`regenerateDestroy = false` dipertahankan untuk trial. Baris sesi lama tidak
-langsung dihapus saat ID sesi diregenerasi; pembersihan dan dampaknya terhadap
-hosting akan dievaluasi setelah perilaku di production teramati. Daftar profil
-hanya menampilkan sesi yang masih berada dalam jendela kedaluwarsa.
-
----
+Bootstrap menggunakan CI4 DatabaseHandler. Metadata perangkat disimpan di `auth_sesi` dengan waktu pembuatan `created_at`; `timestamp` adalah kolom bawaan handler. Lihat [kontrak sesi](src/Dokumen/modul-profil.md#sesi-perangkat).
 
 ## 5. Prefiks URL: `/vendor/`
 

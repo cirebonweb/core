@@ -10,13 +10,8 @@ dapat disesuaikan dan mudah di-override.
 
 Lihat bagian-bagian di bawah untuk rincian setiap opsi publish, termasuk struktur file hasil publish dan kegunaannya.
 
-Dokumen ini mengikuti konsep pada [`src/Dokumen/Konsep.md`](src/Dokumen/Konsep.md)
-dan rincian modul yang dirujuknya. Jika konsep belum cocok dengan publisher,
-perbedaannya dinyatakan secara eksplisit, bukan dianggap sudah selesai.
+## Opsi publish
 
-## ⚠️ Perhatian
-
-Main kandidat tidak otomatis menjadi rilis atau aktivasi v2. Untuk peralihan legacy→v2, schema log dan sinkronisasi file APP yang sudah di-override, ikuti [panduan publish hak akses](src/Dokumen/publish-hak-akses.md) dan [kontrak Modul Log](src/Dokumen/modul-log.md). Jangan memakai --force menyeluruh pada APP existing.
 Perhatikan bahwa menjalankan perintah berikut:
 ```bash
 php spark cirebonweb:publish --all
@@ -114,8 +109,8 @@ sambutan. File yang telah dikustomisasi tidak ditimpa tanpa `--force`.
 Nilai `.env` seperti URL, koneksi database, dan kunci enkripsi tetap khusus
 lingkungan APP dan tidak dipublish. Pastikan konfigurasi database valid sebelum
 menjalankan migrasi. Alias `session` dan `group` disediakan pada konfigurasi
-filter hasil publish. Pada template kandidat main, filter CSRF aktif global.
-Sebelum request HTTP pertama, set `Config\\Security::$csrfProtection = 'session'`
+filter hasil publish. Template mengaktifkan filter CSRF secara global.
+Sebelum request HTTP pertama, set `Config\Security::$csrfProtection = 'session'`
 pada `app/Config/Security.php` (atau override `.env` `security.csrfProtection = session`).
 Ini prasyarat native Shield Session Authenticator; `Security.php` tidak dipublish
 CORE. Periksa nilai efektif, pertahankan filter CSRF dan uji token form/AJAX
@@ -127,7 +122,7 @@ dan default registrasi melalui `app/Config/AuthGroups.php` standar Shield.
 Pastikan group yang dirujuk policy, fitur, atau seeder terdaftar sebelum digunakan;
 publisher CORE tidak membuat daftar group tersebut.
 
-`CrbAkses::$modules` menggunakan `[]` untuk publik, `'session'` untuk semua
+Dalam mode akses default, `CrbAkses::$modules` menggunakan `[]` untuk publik, `'session'` untuk semua
 user yang login, atau daftar group untuk anggota minimal satu group tersebut.
 Tidak ada bypass global `superadmin`. Kebijakan filter dan visibilitas menu
 memakai key yang sama; menu APP serta override label/ikon CORE berada di
@@ -178,14 +173,21 @@ Isi hook `profilData()`, `profilView()`, atau `infoValidationRules()` sesuai
 kebutuhan APP dan pertahankan pemeriksaan akses CORE. Panduan lengkap:
 [`modul-profil.md`](src/Dokumen/modul-profil.md).
 
-## 🗄️ Database CORE
+## Database CORE
 
 Migrasi CORE berada di `src/Database/Migrations` dan ditemukan melalui namespace
-Composer. Setelah mengatur koneksi database APP, jalankan:
+Composer. Gunakan database kosong atau skema development yang terverifikasi aman untuk dibangun ulang, termasuk ledger migrasinya. Untuk data penting, gunakan prosedur migrasi yang menjaga data dan memiliki mekanisme pemulihan.
+
+Setelah mengatur koneksi APP, jalankan sesuai urutan:
 
 ```bash
-php spark migrate --all
+php spark migrate -n 'CodeIgniter\Settings'
+php spark migrate -n 'CodeIgniter\Shield'
+php spark migrate -n Cirebonweb
+php spark migrate:status
 ```
+
+Cocokkan tabel, kolom, dan status migrasi setiap namespace sebelum seeding; jangan mengandalkan exit code saja.
 
 Seeder CORE berada di `src/Database/Seeds/`, tidak ikut dipublish, dan tidak
 berjalan otomatis bersama migrasi. Jalankan seeder yang diperlukan secara

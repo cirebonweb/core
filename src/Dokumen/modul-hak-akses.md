@@ -3,7 +3,7 @@
 Dokumen ini menjadi dokumentasi utama modul hak akses CORE, merangkum konsep
 final, keputusan, dan panduan penerapannya.
 
-**Pemisahan versi:** bagian 1–10 mempertahankan konsep umum dan contoh legacy (default). Kandidat opt-in v2 yang diterima teknis terbatas dijelaskan pada [bagian 11](#11-kontrak-kandidat-v2--opt-in-bukan-default-rilis); jangan gunakan contoh legacy sebagai sintaks v2.
+Mode default memakai `accessVersion = 1` (atau properti absen). Mode v2 dipilih secara eksplisit; lihat [mode v2](#mode-v2).
 
 ## 1. Prinsip dan tanggung jawab
 
@@ -38,7 +38,7 @@ sesuai kebutuhan proyek, tetapi CORE tidak membatasi user menjadi satu group.
 
 Dukungan multi-group pada User List telah diterapkan pada 25 November 2026,
 termasuk Select2 multi-value, pembacaan group, dan validasi/penerapan group
-pada server (lihat [log-ai.md](log-ai.md) dan [daftar-kerja.md](daftar-kerja.md)).
+pada server.
 Revisi dokumentasi 30 November 2026 menyelaraskan konsep ini dengan source;
 tidak mengubah implementasi atau menyatakan uji runtime baru.
 
@@ -350,45 +350,8 @@ Tidak diperlukan tabel, migration, seeder, proses sinkronisasi menu, atau
 tombol sinkronisasi. APP mendefinisikan group per modul pada
 `app/Config/CrbAkses.php`; helper menu dan filter route membaca konfigurasi ini.
 
-## 8. Ringkasan keputusan
+## Label group dari AuthGroups
 
-| Area | Keputusan |
-| --- | --- |
-| Tanggung jawab | CORE menyediakan capability; APP menentukan policy dan security |
-| Menu APP dan override menu CORE | `app/Config/CrbMenu.php` |
-| Kebijakan akses modul | `app/Config/CrbAkses.php` |
-| Menu bawaan CORE | Konfigurasi internal CORE; otomatis digunakan |
-| Override menu CORE | APP dapat mengubah label dan ikon; key dan URL tetap |
-| Menu internal CORE tambahan | Konfigurasi internal CORE; dirender oleh `sidebar_vendor.php` |
-| Dispatcher | Dapat menggabungkan menu APP dan CORE |
-| Visibilitas dan filter route | Memakai key modul dan `CrbAkses::$modules` yang sama |
-| Daftar group kosong (`[]`) | Modul publik |
-| Kebijakan `session` | Semua group dapat mengakses setelah login Shield |
-| Key kebijakan tidak ada | Kesalahan konfigurasi; tidak ada akses yang diberikan |
-| Route nonpublik | Dilindungi `crbAkses` atau filter keamanan APP lain, termasuk endpoint AJAX/API |
-| Group user | Satu atau beberapa group terdaftar per user; akses modul jika salah satu group diizinkan |
-| Konfigurasi group | Milik APP melalui `AuthGroups.php` standar Shield; CORE tidak menyediakan template atau menetapkan default registrasi |
-| User List CORE | `superadmin` memilih satu atau beberapa group `AuthGroups`; admin/developer hanya `user` dan tidak mengubah target istimewa |
-| Role → menu | Tidak disimpan di database |
-| Sinkronisasi menu | Tidak ada |
-| Permission CRUD/action | Kebijakan APP; CORE tidak menyediakan sistem tambahan, APP dapat memakai fasilitas Shield |
-| Bypass global `superadmin` | Tidak dipaksakan CORE |
-
-## 9. Kriteria kesesuaian implementasi
-
-- CORE menyediakan mekanisme filter; policy modul ditentukan APP pada `CrbAkses.php`.
-- `aksesMenu()` dan filter route membaca sumber kebijakan yang sama.
-- `CrbMenu` tidak menjadi sumber mapping group → menu/security.
-- Tidak ada database, migration, seeder, atau sinkronisasi role/menu.
-- CORE tidak menambahkan sistem permission CRUD/action atau bypass global `superadmin`; kebijakan bisnis tetap ditetapkan APP.
-- User List mendukung beberapa group terdaftar bagi aktor yang berwenang; akses modul memakai kecocokan salah satu group.
-- Validasi pemberian group di User List tetap dilakukan server-side.
-- Menu APP dan menu internal CORE tetap dapat ditampilkan melalui dispatcher sidebar.
-
-## 10. Keputusan: label role dari AuthGroups (manual)
-
-Status: disepakati. Tidak ada modul UI `vendor/user-role` dan tidak ada
-override label role via settings/database.
 
 - `app/Config/AuthGroups.php` dan `app/Config/CrbAkses.php` adalah konfigurasi
   milik APP dan dikelola manual.
@@ -402,17 +365,17 @@ override label role via settings/database.
   bila perlu akses modul, dipetakan manual di `CrbAkses.php`. Karena perubahan
   role jarang, alur manual ini diterima.
 
-## 11. Kontrak kandidat v2 — opt-in, bukan default rilis
+## Mode v2
 
-Konsolidasi 7 Desember 2026: HA-01/02 diterima sebagai fondasi (2 Desember), HA-03A dan C2A internal serta C3 User List diterima terbatas; CORE-20261205-01 mengatur prioritas paket independen, epoch tetap off. [Keputusan dan bukti asli](https://github.com/cirebonweb/core/blob/e372339f2e0378dca0ed24fe2a405cfcd8dc4b83/src/Dokumen/kerja-hak-akses.md). Bagian 1–10 mempertahankan dokumentasi legacy dan prinsip umum; jika sintaks atau kewenangan berbeda, bagian ini hanya berlaku untuk v2. APP tidak boleh mengaktifkan v2 pada route/call site lama tanpa rekonsiliasi. Tidak ada izin release, rollout atau integrasi APP operasional dari konsolidasi.
+Perbarui policy, route, dan pemanggilan helper sebelum memilih v2. Mode ini memerlukan level eksplisit.
 
-### 11.1 Tingkat umum dan permission
+### Tingkat umum dan permission
 
 - Template tetap integer accessVersion=1; properti absen juga legacy. Legacy [] publik, session dan list group tetap semantik lama (level maksimal Lihat, bukan klasifikasi mutasi); sesi/grup terproteksi kini memeriksa kelayakan aktor. V2 hanya integer 2; nilai lain ditolak.
 - V2: Tidak Akses=0, Lihat=1, Kelola=2 (mencakup Lihat); multi-group aditif ambil maksimum, tidak ada deny per group yang mengalahkan grant lain. Modul 'public' memberi Lihat anonim maupun login, 'session' memberi Lihat sesi layak, 'deny' absolut; list group nonkosong shorthand Kelola, map lihat/kelola eksplisit (key boleh absen), kelola lokal 'session' hanya bila eksplisit. Modul [] invalid; global [] tanpa grant.
 - global berisi daftar group, bukan session; globalExcept exact key atau prefix bertitik wildcard terminal (vendor.*), menghapus grant global saja, tidak grant lokal. Tidak membuka modul tidak terdaftar, deny atau route tidak terdaftar. Tidak ada bypass otomatis superadmin/developer. Validasi policy efektif seluruhnya sebelum evaluasi, termasuk group/key/level/bentuk/pola invalid, fail closed dengan diagnosis aman. Satu resolver CrbAksesResolver; jangan cache keputusan lintas user/sesi.
 - Shield AuthGroups/groups/matrix/permissions adalah registry efektif melalui Settings; User::inGroup()/can() native, jangan bangun matcher baru. APP mengelola source dan melindungi override Settings termasuk context. Title untuk label, key stabil untuk relasi/policy. Permission khusus dari group/direct tidak menaikkan level umum; level + permission + policy aktivitas/scope tetap harus terpenuhi. Kelola tidak berarti semua permission khusus.
-- Permission individual tanpa expiry (sampai dicabut); review saat transfer/reaktivasi, cabut yang tidak disetujui dengan audit, jangan hidupkan otomatis grant tercabut. Tidak mencabut otomatis hanya karena hilang satu group bila prasyarat aktivitas tetap sah. Eligibility domain ditentukan APP; tambahan eligibility reusable baru dievaluasi jika benar-benar diperlukan. Freshness request setelah commit dan UI reload, tidak wajib login ulang; request in-flight tidak dijamin batal. Mutasi sensitif reauthorize fresh setelah lock.
+- permission individual tanpa expiry (sampai dicabut); review saat transfer/reaktivasi, cabut yang tidak disetujui dengan audit, jangan hidupkan otomatis grant tercabut. Tidak mencabut otomatis hanya karena hilang satu group bila prasyarat aktivitas tetap sah. Eligibility domain ditentukan APP; tambahan eligibility reusable baru dievaluasi jika benar-benar diperlukan. Freshness request setelah commit dan UI reload, tidak wajib login ulang; request in-flight tidak dijamin batal. Mutasi sensitif reauthorize fresh setelah lock.
 
 Contoh sintaks v2 (group sintetis, bukan policy bisnis produksi):
 
@@ -428,34 +391,22 @@ public array $modules = [
 ];
 ```
 
-### 11.2 Helper, route, UI dan scope
+### Helper, route, UI dan scope
 
 `tingkatAkses($module)` memberi level umum; `aksesModul($module, 'lihat'|'kelola')` untuk v2 wajib level eksplisit (satu argumen fail closed, legacy tetap). `crb_access_action($module, $level, $permission)` memeriksa permission native tambahan jika diminta, termasuk legacy; legacy tidak membedakan level mutasi. `aksesMenu()` dan dispatcher memeriksa Lihat, CrbMenu hanya metadata. Kontrol aktivitas tanpa hak disabled sesuai standar umum; C3 User List menyembunyikan aksi yang tidak tersedia, bukan perubahan standar semua modul. Backend wajib menolak request langsung; POST bisa baca, GET tidak otomatis aman. `crb_access_actor()` membutuhkan authenticator Session Shield, loggedIn, active, tidak banned, isActivated; pending tidak lolos. Public read tetap tersedia.
 
 `CrbRoutes::routesV2()` mengklasifikasi handler eksplisit; tidak menerima override filter grup. Filter v2 `crbAkses:modul,lihat|kelola[,session|api[,permission]]`: level eksplisit wajib; tanpa mode untuk baca publik sesuai policy, session/api mewajibkan aktor; permission membutuhkan mode. Invalid fail closed; sesi tidak layak redirect login HTML atau 401 API, aktor sah tanpa akses 403, no-cache untuk respons filter. Legacy routes()/daftarRute() tetap; jangan memakai auto-routing atau mengganti namespace/filter hingga guard dan kompatibilitas teruji.
 
-Scope data, validasi transaksi, kondisi bisnis, HPP/secret tidak otomatis dibuka oleh Lihat. Statistik mengikuti modul sumber, dropdown mengikuti resource yang diizinkan, profil sendiri/lintas dibedakan (lihat [modul-profil](modul-profil.md)). Log Email dan Optimasi kandidat v2 mensyaratkan Kelola, bukan Lihat atas data sensitif. Identity query hanya email_password untuk email; jangan bocorkan identity/token lain, projection eksplisit dan redaksi. Audit data sensitif, ekspor, override serta kompatibilitas aktual tetap diperlukan. Riwayat Pengguna/Profil punya kontrak terpisah pada [modul-log](modul-log.md).
+Scope data, validasi transaksi, kondisi bisnis, HPP/secret tidak otomatis dibuka oleh Lihat. Statistik mengikuti modul sumber, dropdown mengikuti resource yang diizinkan, profil sendiri/lintas dibedakan (lihat [modul-profil](modul-profil.md)). Log Email dan Optimasi pada v2 mensyaratkan Kelola, bukan Lihat atas data sensitif. Identity query hanya email_password untuk email; jangan bocorkan identity/token lain, projection eksplisit dan redaksi. Audit data sensitif, ekspor, override serta kompatibilitas aktual tetap diperlukan. Riwayat Pengguna/Profil punya kontrak terpisah pada [modul-log](modul-log.md).
 
-### 11.3 User List: delegasi web terbatas
+### User List: delegasi web terbatas
 
-HA-03A/C1/C3: v2 index/tabel Lihat; getId/updateGrup Kelola + users.edit + policy target. UserGroupDelegation membutuhkan protected group eksplisit dan byActorGroup; hanya group biasa yang diizinkan, tanpa grant modul atau Shield; APP juga mengecualikan group yang memberi akses domain di luar CORE. Target bukan diri, eligible, direct permission kosong, seluruh group target dalam opsi delegasi; state awal dan akhir valid, group baru nonkosong/unik. Jangan mengubah akun protected/privileged atau membuka CRUD group. Verifikasi fresh aktor/target dan snapshot setelah lock, native syncGroups, hasil persisten, audit atomik bila opt-in, no-op tanpa event. Snapshot bukan monotonic version; jangan pakai sebagai otorisasi.
+Pada v2, index/tabel Lihat; getId/updateGrup Kelola + users.edit + policy target. UserGroupDelegation membutuhkan protected group eksplisit dan byActorGroup; hanya group biasa yang diizinkan, tanpa grant modul atau Shield; APP juga mengecualikan group yang memberi akses domain di luar CORE. Target bukan diri, eligible, direct permission kosong, seluruh group target dalam opsi delegasi; state awal dan akhir valid, group baru nonkosong/unik. Jangan mengubah akun protected/privileged atau membuka CRUD group. Verifikasi fresh aktor/target dan snapshot setelah lock, native syncGroups, hasil persisten, audit atomik bila opt-in, no-op tanpa event. Snapshot bukan monotonic version; jangan pakai sebagai otorisasi.
 
-C3 UI hanya dialog perubahan group (Select2 label AuthGroups, ID dan group_state), status read-only; tidak membuka field akun/kredensial, simpan/update/updateStatus atau editor grant. Reset state dialog, abaikan respons target lama; 403/409 tutup dan reload. Penanganan gagal browser C3 ditinjau statis. Legacy dan hook lama dipertahankan sesuai gate; v2 tidak memanggil hook legacy terapkanGrup. Jangan memperluas data, ekspor atau matriks bisnis APP.
+Antarmuka hanya dialog perubahan group (Select2 label AuthGroups, ID dan group_state), status read-only; tidak membuka field akun/kredensial, simpan/update/updateStatus atau editor grant. Reset state dialog, abaikan respons target lama; 403/409 tutup dan reload. Legacy dan hook lama dipertahankan sesuai gate; v2 tidak memanggil hook legacy terapkanGrup. Jangan memperluas data, ekspor atau matriks bisnis APP.
 
-### 11.4 C2A — command internal, bukan endpoint
+### Administrasi grant internal
 
 UserGrantAdministration::replace(actorId,targetId,input) hanya dari konteks tepercaya; actor ID bukan request, input groups/permissions/review/state. Audit opt-in, Kelola vendor.user-list + users.edit, actor dan target fresh eligible, bukan self. UserGrantTransaction memiliki transaksi MySQLi default bersama InnoDB, exact native Shield model/entity/provider, lock user berurutan ID, cek table/koneksi, rollback gagal; tidak mencampur writer lain. Policy userGrantAdministration.byActorGroup membutuhkan satu rule yang mencakup seluruh state lama/baru group dan direct permission; approve callable murni/read-only memeriksa actor, target, old/new, matrix, transfer dan plafon domain/transitif APP. Protected, group delegator, grant administratif users.*/admin.*, privileged efektif dan direct wildcard ditolak. Group bergrant yang sah dapat dikelola internal hanya dalam policy tersebut. Transfer dengan direct grant membutuhkan review=true dari aktor sah dalam command yang sama; boolean bukan otorisasi tersendiri, tidak menambah workflow approval kedua. Stale snapshot 409, denied 403, input invalid 400, no-op 200 tanpa event; sync native, verifikasi persisted sets, satu event atomik. Perubahan Settings/config paralel dan writer eksternal tidak diserialisasi oleh lock; hentikan writer saat perubahan policy. Batas model/driver/override wajib dihormati.
 
-Tidak ada izin route/editor C2A. Sebelum endpoint baru, evaluasi kontrak policy domain, scope target, review, race termasuk pencabutan direct users.edit saat menunggu dan deadlock, kompatibilitas APP/HA-05. Jangan klaim kuorum admin terakhir; protected tetap tertutup, kebutuhan quorum/recovery bila kelak dibuka. Lifecycle, provisioning dan credential/recovery mengikuti kontrak terbuka pada [dokumen kerja](https://github.com/cirebonweb/core/blob/e372339f2e0378dca0ed24fe2a405cfcd8dc4b83/src/Dokumen/kerja-hak-akses.md) dan [modul-profil](modul-profil.md); epoch B2(a) ditunda belum lulus/off, B2(b) tertutup. HA-04 troubleshooting opsional tetap terpisah.
-
-### 11.5 Bukti dan asal kontrak
-
-| Paket | Referensi bukti acceptance dan batas |
-|---|---|
-| HA-01 | [Evaluasi](https://github.com/cirebonweb/core/blob/e372339f2e0378dca0ed24fe2a405cfcd8dc4b83/src/Dokumen/kerja-hak-akses.md#ha-01--evaluasi-gpt-chat): 50 tes/90 assertion per pasangan historis, legacy CLI baseline/kandidat 4/17; belum HTTP pada tahap ini |
-| HA-02 | [Evaluasi](https://github.com/cirebonweb/core/blob/e372339f2e0378dca0ed24fe2a405cfcd8dc4b83/src/Dokumen/kerja-hak-akses.md#ha-02--evaluasi-gpt-chat): 51/91 per pasangan, APP 5/7, HTTP 7 legacy/44 v2, Edge; koreksi HA-03 wajib |
-| HA-03A | [Evaluasi](https://github.com/cirebonweb/core/blob/e372339f2e0378dca0ed24fe2a405cfcd8dc4b83/src/Dokumen/kerja-hak-akses.md#ha-03--evaluasi-gpt-chat): group tanpa grant konservatif, koreksi identity/cache/helper, batas protected/target dan fresh install |
-| C2A | [Evaluasi awal](https://github.com/cirebonweb/core/blob/e372339f2e0378dca0ed24fe2a405cfcd8dc4b83/src/Dokumen/kerja-hak-akses.md#ha-03c2a--evaluasi-gpt-chat), [finalisasi minimum](https://github.com/cirebonweb/core/blob/e372339f2e0378dca0ed24fe2a405cfcd8dc4b83/src/Dokumen/kerja-hak-akses.md#penerimaan-c2a-internal-dan-arahan-c3-user-list--gpt-chat-5-desember-2026): 19 cek per pasangan untuk scope/no-op/stale/review; service internal saja, bukti konkurensi lama tidak otomatis mencakup driver/writer lain |
-| C3 | [Evaluasi](https://github.com/cirebonweb/core/blob/e372339f2e0378dca0ed24fe2a405cfcd8dc4b83/src/Dokumen/kerja-hak-akses.md#penerimaan-c3-user-list-dan-arahan-user-log--gpt-chat-5-desember-2026): 33 HTTP + Edge v2, 7 HTTP + smoke Edge legacy per pasangan; 403/409 browser statis |
-
-Hasil runtime berasal dari Cline; GPT meninjau source/harness. Bukti historis tetap pada versi yang diuji, termasuk Shield/Settings 1.4.0/2.2.0 dan 1.5.0/2.4.0; paket baru mengikuti DEP-20261205-01, bukan klaim seluruh versi lama didukung. HA-05 fresh-template, compatibility existing dan smoke pembanding tag lama, override, policy efektif, batas konkurensi dan payload lain masih perlu evaluasi. Tidak mengubah kontrak keamanan atau status release. Pemetaan ini mempertahankan sumber kerja utuh; pertanyaan bisnis Portal 01–20 tetap milik APP, bukan contoh policy CORE.
+Layanan ini bukan endpoint web. Gunakan hanya dari konteks tepercaya dengan policy dan transaksi yang didokumentasikan.

@@ -6,63 +6,7 @@
 [![Riwayat Perubahan](https://img.shields.io/badge/Perubahan-Riwayat%20Versi-yellow)](https://github.com/cirebonweb/core/tags)
 [![Perintah](https://img.shields.io/badge/Perintah-Opsi%20Publish-purple)](COMMAND.md)
 
-## [Rilis](https://github.com/cirebonweb/core/releases)
-
-Versi CORE: **1.0.7 — Development / Demo Ready**. Untuk APP development gunakan
-`composer require cirebonweb/core:1.0.7`.
-
-Cirebonweb CI4+ adalah paket admin dashboard berbasis CodeIgniter 4. Pasang
-paket ini dan publish sumber daya bootstrap-nya dengan `php spark
-cirebonweb:publish --all` untuk menambahkan konfigurasi CORE, route awal, dan
-contoh halaman beranda ke APP baru.
-
-Setelah publish, atur nilai khusus lingkungan APP seperti koneksi database
-dan kunci enkripsi. Perintah `--all` mem-publish konfigurasi bootstrap
-dan seluruh aset publik, termasuk `plugin/` dan `vendor/`. Fitur runtime CORE
-tetap berada di paket dan dimuat langsung oleh APP. View bootstrap, layout,
-halaman profil, serta aset yang disalin menjadi tanggung jawab APP dan perlu
-diselaraskan saat menerima pembaruan.
-
-> **Pembaruan APP:** copy/merge manual dapat dipilih untuk mengambil perubahan
-> tertentu atau mempertahankan kode custom, misalnya pada `BaseController.php`.
-> Jika salinan tujuan boleh diganti, gunakan `--force` pada grup yang diperlukan.
-> Flag ini menimpa file yang berbeda, bukan menggabungkan kode. Periksa rencana
-> dengan `--dry-run` terlebih dahulu.
-
-### Instalasi development 1.0.7
-
-Gunakan skema baru atau rebuild hanya skema development yang terbukti disposable,
-termasuk ledger migrasinya. Rilis ini tidak menyediakan upgrade in-place dari
-1.0.5/1.0.6 atau rollback produksi. Untuk data penting, tetap pada versi lama
-sampai prosedur upgrade preservatif dan pemulihan tersedia. Auth epoch tetap
-nonaktif dan tidak dapat diaktifkan dalam rilis ini.
-
-Tinjau `php spark cirebonweb:publish --all --dry-run` dan gabungkan perubahan
-konfigurasi, layout, profil, dan aset secara selektif. Pertahankan konfigurasi
-CSRF native dan policy APP. Jalur ini untuk development/demo; bukan jaminan
-kompatibilitas semua override APP atau kesiapan produksi.
-
-Dirancang untuk maintainer, peserta magang, dan sistem yang scalable, dengan mengutamakan kejelasan, kemudahan audit, serta kendali frontend.
-Admin dashboard modular berbasis **CodeIgniter 4+** dan **AdminLTE 3.2**. Fitur yang tersedia:
-
-- Konfigurasi frontend melalui **CI4 Settings**
-- Riwayat login dengan **deteksi perangkat** (di-parse dari Shield `auth_logins.user_agent`
-  saat pembacaan melalui helper `crb_device` + cache `device_<md5>` — tanpa GeoIP / pelacakan lokasi)
-- Pengiriman email dengan **template HTML** + log pengiriman (`log_email`)
-- Pengelolaan cache dengan **helper khusus** (`crb_cache.json` sebagai runtime + `Config\\Crb` sebagai default)
-- Pelacakan sesi aktif (`auth_sesi`, terinspirasi dari Laravel Jetstream)
-- Hak akses modul dan visibilitas menu dari satu kebijakan APP (`CrbAkses::$modules`), dengan dukungan satu atau beberapa group per user
-- Menu APP melalui `CrbMenu::$menuApp` dan override label/ikon menu CORE melalui `CrbMenu::$menuCore`
-
-### Status pengujian
-
-Uji manual APP pada 28 November 2026 telah mengonfirmasi halaman vendor dan
-fungsi terkait yang dilaporkan pengguna. Pengujian APP bersih, variasi
-otorisasi, dan sejumlah uji integrasi masih belum lengkap. Pengujian pengiriman
-email/SMTP, reset password, serta magic link ditunda sampai lingkungan
-online/hosting. Sesi perangkat masih dalam tahap trial. Lihat
-[`daftar-kerja.md`](src/Dokumen/daftar-kerja.md) untuk rincian; dokumentasi ini
-tidak menyatakan seluruh skenario production sudah terverifikasi.
+Cirebonweb CORE menyediakan dashboard admin, administrasi pengguna, profil, pengaturan situs, serta komponen untuk aplikasi CodeIgniter 4 (APP). Autentikasi menggunakan Shield dan pengaturan dinamis menggunakan Settings. Pilih versi paket dari [daftar rilis](https://github.com/cirebonweb/core/releases).
 
 ## ✨ Fitur
 
@@ -103,7 +47,7 @@ tidak menyatakan seluruh skenario production sudah terverifikasi.
 
 ## 🚀 Panduan Instalasi Awal
 
-Paket ini memerlukan dependency utama yang tercantum pada stack sistem di atas (lihat `composer.json`). Ikuti langkah berikut untuk instalasi:
+Gunakan skema kosong atau skema development yang telah dipastikan aman untuk dibangun ulang, termasuk ledger migrasi. Jangan gunakan langkah instalasi ini untuk upgrade database berisi data penting; lihat [panduan database](COMMAND.md#database-core).
 
 1. Buat APP CodeIgniter
 ```bash
@@ -126,10 +70,12 @@ php spark shield:setup
 4. Publish sumber daya CORE
 * Baca [opsi publish](COMMAND.md) sebelum menjalankan perintah ini. Gunakan `--force` hanya untuk APP baru yang belum dikustomisasi atau jika memang ingin menimpa perubahan APP.
 ```bash
+php spark cirebonweb:publish --all --dry-run
 php spark cirebonweb:publish --all --force
 ```
 
-* Untuk kandidat main, selesaikan konfigurasi keamanan native Shield sebelum
+* Gunakan `--force` hanya pada APP baru tanpa kustomisasi; pada APP yang sudah disesuaikan, gabungkan perubahan secara selektif.
+* Setelah publish, selesaikan konfigurasi keamanan native Shield sebelum
   request HTTP pertama: ikuti [konfigurasi setelah publish](COMMAND.md#konfigurasi-setelah-publish),
   termasuk CSRF berbasis sesi. Publish saja tidak menyetel `Security.php`.
 * CORE tidak menyediakan template `AuthGroups.php`. Kelola daftar group dan
@@ -170,33 +116,18 @@ php spark db:seed 'Cirebonweb\Database\Seeds\UserSeeder'
 php spark serve
 ```
 
-> **Catatan riwayat login:** riwayat login dibaca langsung dari tabel bawaan Shield
-> `auth_logins`. Kolom perangkat / OS / browser diturunkan saat pembacaan dengan
-> mem-parse `auth_logins.user_agent` (helper `crb_device`). Tabel `user_login`
-> lama tidak dibuat atau dihapus oleh migrasi aktif — tidak ada lagi
-> pelacakan lokasi (negara / wilayah / distrik / zona waktu / ISP).
+Riwayat login dibaca dari `auth_logins` bawaan Shield. Perangkat, sistem operasi, dan browser diturunkan dari `user_agent` saat data dibaca.
 
 ## 📄 Lisensi
 Proyek ini menggunakan lisensi MIT.
 
 ## 🗂️ Peta Dokumentasi
 
-Dokumentasi main memuat legacy (default) dan kandidat opt-in v2 yang diterima terbatas; kandidat bukan rilis atau izin aktivasi APP existing. Status pengujian historis berlaku pada versi yang diuji.
-
-| Dokumen | Pembaca | Isi |
-|---|---|---|
-| `README.md` (file ini) | pengguna paket | Fitur, instalasi, penggunaan |
-| `ABOUT.md` | siapa saja | Latar belakang proyek dan filosofi desain |
-| `COMMAND.md` | pengguna paket | Opsi publish per grup + struktur file hasil publish |
-| `ARSITEKTUR.md` | maintainer core | Ringkasan arsitektur berdasarkan konsep internal |
-| `src/Dokumen/Konsep.md` | maintainer core | **Acuan konsep utama** dan indeks modul CORE |
-| `src/Dokumen/modul-hak-akses.md` | maintainer core | Keputusan dan perilaku modul hak akses |
-| `src/Dokumen/modul-profil.md` | maintainer core | Hook profil, sesi dan kontrak kandidat audited |
-| [`src/Dokumen/modul-log.md`](src/Dokumen/modul-log.md) | maintainer core | Audit pengguna/profil dan reader kandidat |
-| [`src/Dokumen/publish-hak-akses.md`](src/Dokumen/publish-hak-akses.md) | maintainer core | Kompatibilitas dan panduan migrasi template |
-| `src/Dokumen/daftar-kerja.md` | maintainer core | Status implementasi dan bukti pengujian |
-
-Dokumentasi root mengikuti konsep pada `src/Dokumen`. Pada legacy/opt-out, penyesuaian profil dapat memakai subclass/hook dan namespace grup route; class APP bernama sama saja tidak mengganti controller CORE. Writer audited v2 hanya memakai controller CORE sesuai [kontrak profil](src/Dokumen/modul-profil.md).
+- [Perintah publish dan database](COMMAND.md)
+- [Arsitektur](ARSITEKTUR.md) dan [indeks modul](src/Dokumen/Konsep.md)
+- [Hak akses default dan v2](src/Dokumen/modul-hak-akses.md), [profil dan sesi](src/Dokumen/modul-profil.md), [audit](src/Dokumen/modul-log.md)
+- [Konfigurasi dan sinkronisasi hak akses](src/Dokumen/publish-hak-akses.md)
+- [Panduan kontribusi](CONTRIBUTING.md)
 
 ## 🤝 Kontribusi
 Dokumentasi di dalam source code (gaya PHPDoc `/** ... */`) dan dokumen repository (`*.md`) ditulis dalam bahasa Indonesia untuk mendukung maintainer lokal dan peserta magang; istilah teknis tetap dipertahankan. Jika Anda tertarik berkontribusi—baik dengan memperbaiki dokumentasi, menerjemahkan, maupun mengembangkan fitur—silakan bergabung dan berkolaborasi.

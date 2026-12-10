@@ -7,8 +7,6 @@ modul ditulis pada dokumen modul yang dirujuk di sini.
 
 Jika dokumen kerja atau rincian modul berbeda dengan keputusan umum pada
 dokumen ini, selaraskan dokumen rincian dengan konsep yang telah diputuskan.
-Vendor dibuat untuk kebutuhan proyek pribadi dan dipublikasikan agar dapat
-digunakan kembali.
 
 ## Tujuan CORE
 
@@ -29,8 +27,6 @@ APP (D:\xampp\htdocs\cirebonweb-app)  = menentukan kebutuhan dan kebijakan proye
 
 ## Indeks Modul CORE
 
-Kandidat v2 epoch off: kontrak audit pengguna/profil, schema dan reader yang diterima teknis terbatas dirujuk pada [modul-log.md](modul-log.md). Tidak mengubah default legacy atau menyatakan rilis.
-
 Daftar ini disusun dari fitur yang saat ini tersedia di `src/`, bukan dari
 struktur folder semata. Satu modul dapat menggunakan controller, route,
 library, model, view, helper, konfigurasi, dan aset sekaligus. Komponen
@@ -40,26 +36,19 @@ pendukung lintas fitur dicatat terpisah dari modul fitur.
 | --- | --- | --- | --- |
 | Hak akses, user, dan menu | Integrasi Shield, group yang dikonfigurasi APP, pengelolaan group pada User List, route CORE, menu APP/CORE, dan visibilitas menu | `Config/CrbRoutes.php`, `Config/CoreMenu.php`, `Filters/CrbAkses.php`, `Helpers/crb_akses_helper.php`, `Helpers/crb_menu_helper.php`, `Publish/Config/CrbAkses.php`, `Publish/Config/CrbMenu.php` | [`modul-hak-akses.md`](modul-hak-akses.md) |
 | Autentikasi dan profil | Halaman magic link, profil akun, perubahan informasi/foto, pengelolaan perangkat dan sesi, serta hook override profil untuk APP | `Controllers/Auth/`, `Controllers/Profil.php`, `Libraries/Auth*Librari.php`, `Models/Auth*Model.php`, `Views/shield/` | [`modul-profil.md`](modul-profil.md) |
-| Administrasi pengguna | Daftar dan perubahan akun, status, group, serta peninjauan riwayat login | `Controllers/User/`, `Controllers/Statistik.php`, `Models/UserModel.php`, `Models/UserProfilModel.php` | Belum disusun |
-| Pengaturan CORE | Pengaturan umum situs dan SMTP, logo, cache, serta optimasi/log database | `Controllers/Setting/`, `Models/SettingModel.php`, `Config/Crb.php` | Belum disusun |
-| Statistik dan log email | Statistik pengguna, login, dan email; peninjauan serta pengelolaan log email | `Controllers/Statistik.php`, `Controllers/Log/Email.php`, `Models/LogEmailModel.php` | Belum disusun |
-| Dropdown dinamis | Endpoint dan library untuk menyediakan pilihan dropdown dari data | `Controllers/Dropdown.php`, `Libraries/DropdownLibrari.php`, `Config/Dropdown.php` | Belum disusun |
-| Tabel dan operasi CRUD | Library tabel/data-table, trait CRUD, dan dukungan dropdown pada controller | `Libraries/TabelLibrari.php`, `Controllers/Traits/CrudTrait.php`, `Controllers/Traits/DropdownTrait.php` | Belum disusun |
-| Helper dan utilitas | Fungsi bersama untuk aset, perangkat, format, menu, dan nomor telepon; library email/cache | `Helpers/`, `Libraries/CacheLibrari.php`, `Libraries/EmailLibrari.php` | Belum disusun |
-| Database CORE | Migrasi untuk profil user, sesi, dan log email; seeder pengaturan serta user | `Database/Migrations/`, `Database/Seeds/`, `Models/` | Dirangkum pada bagian Publikasi dan Database di bawah |
+| Administrasi pengguna | Daftar dan perubahan akun, status, group, serta peninjauan riwayat login | `Controllers/User/`, `Controllers/Statistik.php`, `Models/UserModel.php`, `Models/UserProfilModel.php` | — |
+| Pengaturan CORE | Pengaturan umum situs dan SMTP, logo, cache, serta optimasi/log database | `Controllers/Setting/`, `Models/SettingModel.php`, `Config/Crb.php` | — |
+| Statistik dan log email | Statistik pengguna, login, dan email; peninjauan serta pengelolaan log email | `Controllers/Statistik.php`, `Controllers/Log/Email.php`, `Models/LogEmailModel.php` | — |
+| Dropdown dinamis | Endpoint dan library untuk menyediakan pilihan dropdown dari data | `Controllers/Dropdown.php`, `Libraries/DropdownLibrari.php`, `Config/Dropdown.php` | — |
+| Tabel dan operasi CRUD | Library tabel/data-table, trait CRUD, dan dukungan dropdown pada controller | `Libraries/TabelLibrari.php`, `Controllers/Traits/CrudTrait.php`, `Controllers/Traits/DropdownTrait.php` | — |
+| Helper dan utilitas | Fungsi bersama untuk aset, perangkat, format, menu, dan nomor telepon; library email/cache | `Helpers/`, `Libraries/CacheLibrari.php`, `Libraries/EmailLibrari.php` | — |
+| Database CORE | Migrasi untuk profil, sesi, log email, audit pengguna dan audit profil; seeder pengaturan serta user | `Database/Migrations/`, `Database/Seeds/`, `Models/` | Dirangkum pada bagian Publikasi dan Database di bawah |
 | Publikasi dan bootstrap APP | Publikasi konfigurasi, controller, view, aset statis, dan berkas writable yang digunakan APP | `Commands/Publish.php`, `Publish/` | Dirangkum pada bagian Publikasi dan Database serta Instalasi di bawah |
-| Layout dan tampilan bawaan | Template, navigasi APP/CORE, halaman profil, halaman autentikasi, dan potongan view pendukung | `Publish/Views/`, `Views/` | Belum disusun |
-| Filter dan konfigurasi layanan | Filter minifikasi HTML, konfigurasi CORE, service route, dropdown, dan sumber TTL cache | `Filters/`, `Config/` | Belum disusun |
+| Layout dan tampilan bawaan | Template, navigasi APP/CORE, halaman profil, halaman autentikasi, dan potongan view pendukung | `Publish/Views/`, `Views/` | — |
+| Filter dan konfigurasi layanan | Filter minifikasi HTML, konfigurasi CORE, service route, dropdown, dan sumber TTL cache | `Filters/`, `Config/` | — |
 | Override controller CORE | Mekanisme APP mengganti atau menambah perilaku controller CORE melalui `namespace` grup route dan hook | `Config/CrbRoutes.php`, `Publish/Config/Routes.php`, `Publish/Controllers/` | [`modul-profil.md`](modul-profil.md) (contoh penerapan) |
 
-Tanda **Belum disusun** berarti indeks telah mengidentifikasi fitur dari
-implementasi, tetapi konsep lengkapnya belum dirangkum dalam dokumen modul.
-Komponen pada satu baris dapat menjadi bagian dari modul lain dan tidak
-otomatis berarti setiap folder atau class merupakan modul tersendiri.
-
-`Konsep.md` menjadi peta konsep CORE. Perubahan dokumentasi utama sebaiknya
-diturunkan dari ringkasan dan keputusan modul yang tercatat di sini, bukan dari
-catatan kerja atau percakapan yang belum dirangkum.
+Setiap komponen dapat dipakai oleh lebih dari satu modul.
 
 ## Publikasi dan Database
 
@@ -69,7 +58,7 @@ berada di root proyek, sejajar dengan `app/`.
 
 Migrasi CORE berada di `src/Database/Migrations`, bukan di `src/Publish`.
 Migrasi ditemukan melalui namespace Composer `Cirebonweb` dan ikut dijalankan
-dengan `php spark migrate --all`. Seeder CORE berada di `src/Database/Seeds`
+setelah Settings dan Shield; lihat [urutan perintah](../../COMMAND.md#database-core). Seeder CORE berada di `src/Database/Seeds`
 dan dipanggil secara eksplisit dengan nama kelas penuh; seeder tidak berjalan
 otomatis bersama migrasi.
 
@@ -128,16 +117,11 @@ perintah publish yang tersedia. Jalankan seeder secara eksplisit sesuai
 kebutuhan APP. Sebelum memakai seeder contoh pada lingkungan produksi, periksa
 data yang dibuat dan ubah atau hapus kredensial contoh.
 
-**Catatan migrasi untuk APP lama:** riwayat migrasi CI4 dicocokkan menggunakan
-versi dan nama kelas, bukan namespace. Migrasi yang sebelumnya dipublish dan
-sudah dijalankan sebagai `App` tidak dijalankan lagi sebagai `Cirebonweb` oleh
-`migrate --all`. Namun, `migrate:status` menampilkan status per namespace;
-migrasi vendor dapat terlihat belum dijalankan walaupun versi/kelasnya sudah
-ada di riwayat `App`.
+Periksa status per namespace dan struktur tabel aktual sebelum seeding. Hindari salinan migrasi CORE di namespace APP.
 
 ## Modul Hak Akses
 
-Contoh kebijakan lama di bawah berlaku untuk legacy. Kandidat opt-in v2 memakai level eksplisit dan semantik berbeda: [kontrak v2](modul-hak-akses.md#11-kontrak-kandidat-v2--opt-in-bukan-default-rilis). Kontrak profil/sesi di [modul-profil](modul-profil.md), audit di [modul-log](modul-log.md); migrasi APP di [publish-hak-akses](publish-hak-akses.md).
+Contoh di bawah memakai mode default. [Mode v2](modul-hak-akses.md#mode-v2) memakai level eksplisit. Lihat juga [profil](modul-profil.md), [audit](modul-log.md), dan [konfigurasi akses](publish-hak-akses.md).
 
 CORE menyediakan fitur, route, menu bawaan, integrasi group Shield, dan mekanisme umum;
 APP menentukan policy dan security proyek. Menu CORE berasal dari konfigurasi
@@ -204,7 +188,7 @@ Controller `Profil.php` merupakan contoh override yang disalin ke APP, bukan
 pengganti controller CORE secara otomatis. Aktifkan melalui namespace grup
 route seperti bagian Override controller CORE oleh APP.
 
-## Instalasi Lama
+## Sinkronisasi APP
 
 APP yang sudah menggunakan vendor CORE:
 
