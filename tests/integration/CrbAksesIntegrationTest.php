@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Cirebonweb\Libraries\AuthAvailability;
 use CodeIgniter\Config\Factories;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Models\UserModel;
@@ -225,6 +226,92 @@ final class CrbAksesIntegrationTest extends CIUnitTestCase
         self::assertSame([], $admin->options($owner, 'users.create'));
         $this->policy($modules, ['userAuditEnabled' => true] + $extra);
         self::assertSame([], $admin->options($owner, 'users.create'));
+    }
+
+    public function testAuthenticationAvailabilityRequiresBothPolicyCeilingsAndExactSiteSwitch(): void
+    {
+        $auth = config('Auth');
+        $previous = $auth->allowMagicLinkLogins;
+        try {
+            $this->policy([], ['accessVersion' => 2]);
+            $auth->allowMagicLinkLogins = true;
+            setting('Auth.allowMagicLinkLogins', true);
+            setting('App.authMagicLink', 'true');
+            self::assertTrue(AuthAvailability::permitted('authMagicLink'));
+            self::assertTrue(AuthAvailability::open('authMagicLink'));
+            foreach (['false', true, '1'] as $closed) {
+                setting('App.authMagicLink', $closed);
+                self::assertTrue(AuthAvailability::permitted('authMagicLink'));
+                self::assertFalse(AuthAvailability::open('authMagicLink'));
+            }
+
+            setting('App.authMagicLink', 'true');
+            setting('Auth.allowMagicLinkLogins', false);
+            self::assertFalse(AuthAvailability::permitted('authMagicLink'));
+            self::assertFalse(AuthAvailability::open('authMagicLink'));
+            setting('Auth.allowMagicLinkLogins', true);
+            $auth->allowMagicLinkLogins = false;
+            self::assertFalse(AuthAvailability::permitted('authMagicLink'));
+            self::assertFalse(AuthAvailability::open('authMagicLink'));
+
+            $auth->allowMagicLinkLogins = true;
+            $this->policy([], ['accessVersion' => 2, 'userAuditEnabled' => true]);
+            self::assertFalse(AuthAvailability::permitted('authMagicLink'));
+            self::assertFalse(AuthAvailability::open('authMagicLink'));
+            self::assertFalse(AuthAvailability::permitted('unknown'));
+            self::assertFalse(AuthAvailability::open('unknown'));
+        } finally {
+            $auth->allowMagicLinkLogins = $previous;
+        }
+    }
+
+    public function testRegistrationRejectsPrivilegedOrUnregisteredDefaultGroup(): void
+    {
+        $auth = config('Auth');
+        $previous = $auth->allowRegistration;
+        try {
+            $auth->allowRegistration = true;
+            setting('Auth.allowRegistration', true);
+            setting('App.authRegistration', 'true');
+            setting('AuthGroups.defaultGroup', 'reader');
+            $this->policy([], ['accessVersion' => 2]);
+            self::assertTrue(AuthAvailability::permitted('authRegistration'));
+            self::assertTrue(AuthAvailability::open('authRegistration'));
+
+            setting('App.authRegistration', 'false');
+            self::assertTrue(AuthAvailability::permitted('authRegistration'));
+            self::assertFalse(AuthAvailability::open('authRegistration'));
+            setting('App.authRegistration', 'true');
+
+            setting('AuthGroups.defaultGroup', 'missing');
+            self::assertFalse(AuthAvailability::open('authRegistration'));
+            setting('AuthGroups.defaultGroup', 'reader');
+            setting('AuthGroups.matrix', ['reader' => ['demo.export'], 'editor' => []]);
+            self::assertFalse(AuthAvailability::open('authRegistration'));
+            setting('AuthGroups.matrix', ['reader' => [], 'editor' => []]);
+
+            $deniedPolicies = [
+                ['modules' => [], 'userGroupDelegation' => ['protected' => ['reader']]],
+                ['modules' => [], 'userGroupDelegation' => ['byActorGroup' => ['reader' => ['editor']]]],
+                ['modules' => [], 'userGrantAdministration' => ['byActorGroup' => ['reader' => []]]],
+                ['modules' => [], 'global' => ['kelola' => ['reader']]],
+                ['modules' => ['vendor.user-list' => ['reader']]],
+                ['modules' => ['vendor.user-list' => ['kelola' => ['reader']]]],
+            ];
+            foreach ($deniedPolicies as $policy) {
+                $this->policy($policy['modules'], ['accessVersion' => 2] + $policy);
+                self::assertFalse(AuthAvailability::permitted('authRegistration'));
+                self::assertFalse(AuthAvailability::open('authRegistration'));
+            }
+
+            $this->policy([], ['accessVersion' => 2]);
+            setting('AuthGroups.groups', ['admin' => ['title' => 'Admin']]);
+            setting('AuthGroups.matrix', ['admin' => []]);
+            setting('AuthGroups.defaultGroup', 'admin');
+            self::assertFalse(AuthAvailability::open('authRegistration'));
+        } finally {
+            $auth->allowRegistration = $previous;
+        }
     }
 
     public static function unusableSessions(): iterable
