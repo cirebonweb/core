@@ -29,3 +29,14 @@ nyata. Tidak melakukan request HTTP, publish, atau memuat event CORE.
 - `tests/integration/`: kontrak helper, menu, otorisasi dan layanan terkait dengan Shield/Settings.
 
 Pilih file atau direktori yang relevan untuk pengujian terfokus. Contoh: tambahkan `tests/unit/EmailLibrariTest.php` sebagai target PHPUnit sebagai pengganti direktori `tests`. Pengujian HTTP, browser, SMTP lokal, publish dan database engine dilakukan pada APP pengujian terpisah; bukan bagian Vendor Test.
+
+## Vendor Test JavaScript
+
+Node.js 18+ tanpa dependency tambahan:
+
+```bash
+node --check src/Publish/Public/vendor/js/helper_form.min.js
+node --test tests/js/form.test.cjs
+```
+
+Harness memuat file helper dan memakai mock DOM, jQuery/jqXHR, SweetAlert dan loading; menguji kontrak API dan jalur error, bukan perilaku plugin browser, HTTP atau CSRF queue aktual. Uji browser terarah pada APP Laboratory untuk integrasi aset, validasi, Select2, error dan CSRF.

@@ -76,7 +76,7 @@ sebagai tiga perintah terpisah.
 
 Periksa bagian **File Publish yang diperbarui** pada deskripsi rilis CORE. Pada penerbitan rilis, daftar tersebut berasal dari diff tag sebelumnya ke tag final dan mencantumkan path sumber, tujuan APP, serta tindakan merge/publish; nyatakan jika tidak ada perubahan Publish. Tidak perlu menyalin riwayat pekerjaan ke dokumen fitur. File di `src/Publish/Config`, `Controllers` dan `Views` dipetakan ke `app/`, sedangkan `Public` dan `Writable` dipetakan ke direktori APP terkait. Pembaruan Composer tidak menimpa salinan tersebut secara otomatis.
 
-Tinjau `php spark cirebonweb:publish --all --dry-run`, kemudian salin atau gabungkan hanya file yang diperlukan. Pertahankan konfigurasi dan override APP yang sah. Gunakan `--force` hanya pada sumber daya yang memang boleh ditimpa.
+Setiap pembaruan paket APP diikuti sinkronisasi Publish dalam pekerjaan yang sama: tinjau `php spark cirebonweb:publish --all --dry-run`, salin aset CORE yang tidak dikustomisasi dan gabungkan perubahan yang diperlukan pada override APP. Periksa kesesuaian file tujuan terhadap sumber versi terpasang, termasuk aset JS/CSS dan konfigurasi, serta validasi minimum fungsi terdampak. Dry-run saja tidak menyinkronkan file. Pertahankan konfigurasi dan override APP yang sah. Gunakan `--force` hanya pada sumber daya yang memang boleh ditimpa.
 
 Ikuti [kontrak autentikasi](src/Dokumen/modul-autentikasi.md) ketika menggabungkan Routes dan pengaturan Registrasi/Login Tanpa Sandi.
 
