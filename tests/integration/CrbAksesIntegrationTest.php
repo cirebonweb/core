@@ -193,6 +193,7 @@ final class CrbAksesIntegrationTest extends CIUnitTestCase
         $id = $provider->insert(new User(['username' => 'ordinary-user', 'active' => true]));
         $reader = $provider->findById($id);
         $reader->addGroup('reader');
+        $reader->createEmailIdentity(['email' => 'ordinary@example.test', 'password' => 'fixture-password']);
         $admin = new \Cirebonweb\Libraries\UserAccountAdministration();
         $modules = ['vendor.user-list' => ['owner']];
         $extra = ['accessVersion' => 2, 'userAccountAdministration' => true,
@@ -201,6 +202,10 @@ final class CrbAksesIntegrationTest extends CIUnitTestCase
         $this->policy($modules, $extra);
         self::assertSame(['reader' => 'Reader'], $admin->options($owner, 'users.create'));
         self::assertTrue($admin->targetAllowed($owner, $reader));
+        $identities = $reader->getIdentities();
+        $reader->setIdentities([...$identities, new \CodeIgniter\Shield\Entities\UserIdentity(['type' => 'access_token'])]);
+        self::assertFalse($admin->targetAllowed($owner, $reader));
+        $reader->setIdentities($identities);
         self::assertFalse($admin->targetAllowed($owner, $owner));
         self::assertFalse($admin->targetAllowed($reader, $owner));
         $reader->addPermission('users.edit');

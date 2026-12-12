@@ -43,7 +43,8 @@ final class UserAccountAdministration
             && (UserGrantTransaction::eligible($target)
                 || ($includeDisabled && $target->active === false && $target->isBanned()))
             && $target->getPermissions() === []
-            && (new UserGroupDelegation())->groupList($target->getGroups(), $options);
+            && (new UserGroupDelegation())->groupList($target->getGroups(), $options)
+            && array_map(static fn ($identity) => $identity->type, $target->getIdentities()) === ['email_password'];
     }
 
     /** Require native Shield models and one transactional database for all writes. */
@@ -149,13 +150,6 @@ final class UserAccountAdministration
             $users = $this->storage(db_connect());
             $actor = $users->findById($actorId);
             if (! $this->targetAllowed($actor, $target, $active !== null)) {
-                throw new DomainException('Forbidden');
-            }
-            // Refuse accounts with additional identity types (e.g. access tokens).
-            // Their credential/revocation lifecycle is outside this command.
-            $identities = db_connect()->table(config('Auth')->tables['identities'])
-                ->select('type')->where('user_id', $targetId)->get();
-            if ($identities === false || array_column($identities->getResultArray(), 'type') !== ['email_password']) {
                 throw new DomainException('Forbidden');
             }
             if ($active === null) {
