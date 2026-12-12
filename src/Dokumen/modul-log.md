@@ -41,7 +41,7 @@ Audit writer opt-in boolean `userAuditEnabled = true` hanya pada v2; invalid fai
 
 Payload grant v1 hanya objek dengan lists yang sesuai aksi: groups, permissions, atau keduanya; setiap list maksimum 64 identifier unik, panjang masing-masing maksimum 64, pola `[a-z0-9_-]+(?:\.[a-z0-9_-]+)*`. Writer memeriksa registry saat mutasi, mengurutkan list; ukuran JSON maksimum 4096/8192 byte untuk satu/dua dimensi. Layanan grant bukan endpoint/editor; review dan policy APP tetap wajib. Writer Info/Foto pada v2 dengan audit memakai gate terpisah, profil Kelola, aktor sendiri, lock user lalu profil; lihat kontrak profil. Foto DB/filesystem tidak atomik; jangan menyamakan rollback DB dengan jaminan file.
 
-Bagian ini hanya mencakup event pada tabel di atas.
+Bagian ini hanya mencakup event pada tabel di atas. Tambah/edit/status akun biasa melalui UserAccountAdministration hanya tersedia saat audit nonaktif; perubahan password, lifecycle akun, registrasi, Magic Link, log sesi dan pengiriman email bukan event audit yang dijamin.
 
 ## Membaca riwayat
 

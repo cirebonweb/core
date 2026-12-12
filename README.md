@@ -3,10 +3,10 @@
 ![Lisensi: MIT](https://img.shields.io/badge/Lisensi-MIT-green.svg)
 [![Tentang](https://img.shields.io/badge/Tentang-Latar%20Belakang%20Proyek-blue)](ABOUT.md)
 [![Kontribusi](https://img.shields.io/badge/Kontribusi-Panduan-orange)](CONTRIBUTING.md)
-[![Riwayat Perubahan](https://img.shields.io/badge/Perubahan-Riwayat%20Versi-yellow)](https://github.com/cirebonweb/core/tags)
+[![Rilis](https://img.shields.io/badge/Paket-Rilis-yellow)](https://github.com/cirebonweb/core/releases)
 [![Perintah](https://img.shields.io/badge/Perintah-Opsi%20Publish-purple)](COMMAND.md)
 
-Cirebonweb CORE menyediakan dashboard admin, administrasi pengguna, profil, pengaturan situs, serta komponen untuk aplikasi CodeIgniter 4 (APP). Autentikasi menggunakan Shield dan pengaturan dinamis menggunakan Settings. Pilih versi paket dari [daftar rilis](https://github.com/cirebonweb/core/releases).
+Cirebonweb CORE menyediakan dashboard admin, administrasi pengguna, profil, pengaturan situs, serta komponen untuk aplikasi CodeIgniter 4 (APP). Autentikasi menggunakan Shield dan pengaturan dinamis menggunakan Settings. Dokumentasi ini menjelaskan source pada ref yang sedang dibaca; untuk paket terpasang, gunakan dokumentasi pada tag yang sesuai. Fitur yang tersedia pada source bukan pernyataan kesiapan Production. Pilih versi paket dari [daftar rilis](https://github.com/cirebonweb/core/releases).
 
 ## ✨ Fitur
 
@@ -14,8 +14,7 @@ Cirebonweb CORE menyediakan dashboard admin, administrasi pengguna, profil, peng
 
 - 📸 Upload foto profil dengan kompresi client-side menggunakan Pica (tabel `user_profil`)
 - 🔐 Pelacakan sesi perangkat aktif, terinspirasi dari Laravel Jetstream (tabel `auth_sesi`)
-  - Aktivitas dan kedaluwarsa sesi menggunakan `timestamp` database; `dibuat` digunakan untuk tampilan dalam timezone APP.
-  - Sesi kedaluwarsa setelah 2 jam. `regenerateDestroy = false` dipertahankan untuk uji coba di production.
+  - Aktivitas sesi menggunakan `timestamp`; waktu pembuatan `created_at` ditampilkan dalam timezone APP. Template menggunakan DatabaseHandler, kedaluwarsa 7200 detik, regenerasi 900 detik dan `regenerateDestroy = true`. Lihat [sesi perangkat](src/Dokumen/modul-profil.md#sesi-perangkat).
 - 📊 Statistik data (AJAX `vendor/statistik/*`, menggunakan cache):
   - Daftar user (`statistik_user_list`)
   - Aktivitas login (`statistik_user_login`, sumber: Shield `auth_logins`)
@@ -31,11 +30,12 @@ Cirebonweb CORE menyediakan dashboard admin, administrasi pengguna, profil, peng
 
 ### 🧩 Helper dan Library Backend
 
-- 🧪 Minifikasi HTML (aktif otomatis di production)
-- 📧 Library email dengan dukungan template HTML dan pencatatan pengiriman
+- 🧪 Minifikasi HTML melalui filter CORE sesuai konfigurasi APP
+- 📧 Library email dengan template HTML, pencatatan pengiriman, dan transport SMTP lokal pada development
 - 🗂️ Helper cache untuk mengatur durasi dan mengelola file
 - 🛡️ Autentikasi Shield dengan pelacakan kesalahan login
 - ⚙️ Modul CI4 Settings untuk konfigurasi dinamis
+- 🛡️ Hak akses Lihat/Kelola v2, delegasi akun biasa dan audit pengguna/profil opsional sesuai kontrak modul
 
 ### 🛠️ Stack Sistem
 
@@ -74,7 +74,6 @@ php spark cirebonweb:publish --all --dry-run
 php spark cirebonweb:publish --all --force
 ```
 
-* Gunakan `--force` hanya pada APP baru tanpa kustomisasi; pada APP yang sudah disesuaikan, gabungkan perubahan secara selektif.
 * Setelah publish, selesaikan konfigurasi keamanan native Shield sebelum
   request HTTP pertama: ikuti [konfigurasi setelah publish](COMMAND.md#konfigurasi-setelah-publish),
   termasuk CSRF berbasis sesi. Publish saja tidak menyetel `Security.php`.
@@ -82,8 +81,7 @@ php spark cirebonweb:publish --all --force
   default registrasi melalui `app/Config/AuthGroups.php` standar Shield sesuai
   kebutuhan APP. Pastikan group yang digunakan policy, fitur User List, dan
   seeder sudah terdaftar; publish CORE tidak membuat daftar group tersebut.
-* Tinjau `app/Config/CrbAkses.php` dan `app/Config/CrbMenu.php`. Nilai kebijakan
-  template APP baru memakai v2: `'public'`, `'session'`, `'deny'`, daftar group Kelola atau map Lihat/Kelola. Owner (`superadmin`) mendapat Lihat global selain `vendor.*`; akses teknis Owner/Programmer diatur eksplisit per modul. APP dapat mengubah kebijakan ini. APP existing tetap memakai konfigurasi dan route sendiri. Lindungi endpoint nonpublik dengan filter berlevel eksplisit.
+* Tinjau [konfigurasi hak akses](src/Dokumen/publish-hak-akses.md) dan [autentikasi](src/Dokumen/modul-autentikasi.md) sebelum request pertama. APP baru memakai v2, sedangkan APP existing tetap mengikuti konfigurasi efektifnya sendiri.
 
 5. Jalankan migrasi database
 * Pastikan lingkungan APP sudah memiliki pengaturan database yang valid sebelum migrasi
@@ -112,7 +110,7 @@ php spark db:seed 'Cirebonweb\Database\Seeds\UserSeeder'
 php spark serve
 ```
 
-Riwayat login dibaca dari `auth_logins` bawaan Shield. Perangkat, sistem operasi, dan browser diturunkan dari `user_agent` saat data dibaca.
+Riwayat login dan log email dijelaskan pada [komponen aplikasi](src/Dokumen/modul-utilitas.md).
 
 ## 📄 Lisensi
 Proyek ini menggunakan lisensi MIT.
@@ -121,7 +119,8 @@ Proyek ini menggunakan lisensi MIT.
 
 - [Perintah publish dan database](COMMAND.md)
 - [Arsitektur](ARSITEKTUR.md) dan [indeks modul](src/Dokumen/Konsep.md)
-- [Hak akses default dan v2](src/Dokumen/modul-hak-akses.md), [profil dan sesi](src/Dokumen/modul-profil.md), [audit](src/Dokumen/modul-log.md)
+- [Hak akses, menu dan administrasi pengguna](src/Dokumen/modul-hak-akses.md), [autentikasi dan email](src/Dokumen/modul-autentikasi.md), [profil dan sesi](src/Dokumen/modul-profil.md), [audit](src/Dokumen/modul-log.md)
+- [Pengaturan dan komponen aplikasi](src/Dokumen/modul-utilitas.md), [Vendor Test](tests/README.md)
 - [Konfigurasi dan sinkronisasi hak akses](src/Dokumen/publish-hak-akses.md)
 - [Panduan kontribusi](CONTRIBUTING.md)
 
@@ -129,4 +128,4 @@ Proyek ini menggunakan lisensi MIT.
 Dokumentasi di dalam source code (gaya PHPDoc `/** ... */`) dan dokumen repository (`*.md`) ditulis dalam bahasa Indonesia untuk mendukung maintainer lokal dan peserta magang; istilah teknis tetap dipertahankan. Jika Anda tertarik berkontribusi—baik dengan memperbaiki dokumentasi, menerjemahkan, maupun mengembangkan fitur—silakan bergabung dan berkolaborasi.
 
 ## 📘 Tentang
-Paket ini bermula sebagai alat pribadi untuk menyederhanakan setup proyek CI4. Untuk mengetahui asal-usul, pilihan desain, dan tujuannya, lihat [Tentang Paket](ABOUT.md).
+Lihat [Tentang Paket](ABOUT.md) untuk tujuan dan batas tanggung jawab CORE.

@@ -8,8 +8,7 @@ global harus tetap aktif dengan CSRF berbasis sesi sesuai [konfigurasi setelah p
 regenerasi (perbarui token klien, atau pilih token sesi stabil yang divalidasi
 oleh filter). Template tidak memasang Debug Toolbar sebagai filter wajib.
 Pastikan tabel sesi DatabaseHandler telah dimigrasi, gunakan cookie Secure di
-HTTPS, dan uji pergantian ID sesi. Registrasi dan remember-me template default
-mati; audit juga setting APP efektif yang dapat menimpa default tersebut.
+HTTPS, dan uji pergantian ID sesi. Registrasi dan remember-me template default mati; Magic Link diizinkan oleh konfigurasi Auth tetapi baru terbuka jika switch situs efektif mengizinkan. Lihat [autentikasi](modul-autentikasi.md).
 
 Untuk migrasi APP existing ke mode v2, set integer `accessVersion = 2`; definisikan
 policy modul di APP dan panggil `routesV2()` hanya untuk grup yang telah
@@ -24,13 +23,12 @@ daftar group biasa). Kelola dan `users.edit` tetap wajib. Group yang memberi
 permission Shield atau grant modul CORE tidak dapat didelegasikan. APP wajib
 mengecualikan pula group yang mengontrol resource APP di luar CrbAkses.
 
-Template baru mengaktifkan `userAccountAdministration` dengan delegasi group `user` kepada `superadmin` dan `developer`. APP existing dapat mengaktifkannya secara eksplisit setelah menyesuaikan policy delegasi. Fitur tambah/edit/status akun biasa memakai Kelola + permission Shield, native models, transaksi MySQLi/InnoDB dan storage sesi database CORE; tidak tersedia saat audit/epoch aktif. Lihat kontrak User List pada [modul hak akses](modul-hak-akses.md).
+Template baru mengaktifkan `userAccountAdministration` dengan delegasi `user` kepada `superadmin` dan `developer`. APP existing dapat mengaktifkannya secara eksplisit setelah menyesuaikan policy, registry group protected dan permission Shield. Lihat [kontrak administrasi akun](modul-hak-akses.md#user-list-administrasi-akun-biasa-v2) untuk scope, gate audit dan storage.
 Perubahan konfigurasi Shield melalui Settings (termasuk context) harus dibatasi
 ke operator tepercaya. Mekanisme transaksi ini untuk MySQLi/InnoDB dengan
 koneksi default bersama. Writer eksternal harus mengikuti disiplin locking
 yang sama atau tidak berjalan bersamaan; tidak ada jaminan terhadap penulis
-langsung di luar kontrak. Status, pembuatan akun dan perubahan kredensial
-admin lintas akun tidak dibuka oleh kontrak v2 ini.
+langsung di luar kontrak. Lifecycle akun privileged atau akun di luar scope delegasi tidak dibuka oleh administrasi akun v2.
 
 Audit opt-in (`userAuditEnabled = true`) hanya didukung untuk v2. Omit
 properti pada config lama atau gunakan `false` untuk opt-out; nilai explicit
@@ -38,8 +36,7 @@ invalid tidak memberi izin writer. Migration pembuat tabel CORE langsung
 menghasilkan `log_user` dan `log_profil` pada MySQLi, termasuk saat audit opt-out.
 Untuk database baru ikuti [urutan migrasi](../../COMMAND.md#database-core). Untuk database berisi data penting, periksa schema dan ledger serta siapkan jalur yang mempertahankan data. Selaraskan model/SQL override dan aset profil; metadata sesi menggunakan `created_at`, sedangkan `timestamp` adalah kolom handler CI4.
 
-Saat opt-in, jangan daftarkan Shield register, magic link atau auth actions;
-gunakan `only => ['login', 'logout']` pada `Auth::routes()`. Jangan panggil
+Saat opt-in, pertahankan `AuthAvailability::routes($routes, $crb)` dari template Routes; gate hanya mendaftarkan login/logout jika writer di luar cakupan audit tidak diizinkan. Jangan daftarkan kembali register, Magic Link atau auth actions secara manual. Jangan panggil
 writer Shield CLI, job/import, hook atau override APP di luar kontrak. Kontrol
 tersebut tanggung jawab APP (akses shell, role DB, route dan scheduler),
 bukan jaminan CORE atas direct SQL. Jalur profil CORE yang belum diaudit

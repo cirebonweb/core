@@ -5,11 +5,11 @@
 >
 > | Dokumen | Isi |
 > |---|---|
-> | `ARSITEKTUR.md` (file ini) | Ringkasan aturan desain dan kebijakan publish berdasarkan konsep internal. |
+> | `ARSITEKTUR.md` (file ini) | Aturan arsitektur dan kontrak integrasi runtime. |
 > | `COMMAND.md` | Tabel publish per grup + struktur file hasil publish. |
 > | `src/Dokumen/Konsep.md` | **Acuan konsep utama** dan indeks modul CORE. |
 > | `src/Dokumen/modul-*.md` | Rincian konsep modul yang sudah dibahas. |
-> | `README.md` | Penjelasan fitur & cara pakai paket (untuk konsumen, terpisah dari dokumen internal). |
+> | `README.md` | Penjelasan fitur dan instalasi paket. |
 
 Lihat [indeks modul](src/Dokumen/Konsep.md) untuk fitur dan [panduan hak akses](src/Dokumen/modul-hak-akses.md) untuk konfigurasi default dan v2.
 
@@ -22,7 +22,7 @@ CORE memisahkan dua kebutuhan APP:
 | **1** | **Bootstrap proyek baru** — menyediakan konfigurasi, template, aset, dan contoh filter awal. | Saat instalasi | File bootstrap disalin ke APP. Pembaruan berikutnya ditinjau dan digabung manual; salinan yang sudah disesuaikan tidak ditimpa tanpa `--force`. |
 | **2** | **Update core terjadwal** — fitur `setting umum`, `optimasi`, `log email`, `user login` dsb. diperbarui berkala dan harus sampai ke semua proyek **tanpa menimpa pekerjaan app**. | Rutin, seumur paket | Fitur core **tidak boleh** hidup di `app/`. Harus dibaca langsung dari paket. |
 
-Kebutuhan 1 dan 2 dulunya saling bertabrakan karena file yang sama diletakkan di dua tempat (`src/Views/` **dan** `src/Publish/Views/`). Penyelesaiannya adalah **satu file, satu tempat** — lihat §3.
+Prinsipnya **satu implementasi runtime, satu sumber**; salinan bootstrap merupakan milik APP, bukan implementasi runtime kedua.
 
 ---
 
@@ -59,8 +59,7 @@ src/Views/layout/navbar_vendor.php   (milik core, selalu ada)  ← ditulis setel
 
 ## 3. Aturan namespace view —WAJIB dibaca
 
-Dispatcher CORE menggunakan tiga aturan berikut. Contoh ini mengikuti source
-lokal; sesi dokumentasi ini tidak melakukan pengujian runtime framework:
+Dispatcher CORE menggunakan tiga aturan berikut:
 
 1. **Memanggil view core wajib pakai prefix `Cirebonweb\`.**
    `$this->include('layout/navbar')` → error `Berkas tidak valid: "layout/navbar.php"`.
@@ -124,7 +123,7 @@ paket berdasarkan namespace; ikuti [urutan migrasi](COMMAND.md#database-core). M
 
 - `app/Config/Routes.php` disediakan sebagai contoh bootstrap APP melalui publish.
   File tersebut menunjukkan pendaftaran route dan contoh filter APP. APP
-  bertanggung jawab menyesuaikan policy-nya; route CORE tanpa filter tetap publik.
+  bertanggung jawab memasang filter sesuai mode; route tanpa filter tidak memperoleh perlindungan hanya dari menu.
   Routes bawaan skeleton CI4 diganti secara otomatis; route APP yang telah
   dikustomisasi tidak ditimpa tanpa `--force`.
 - Publisher menyalin seluruh isi folder sumber secara rekursif. Untuk `--public`, ini mencakup `plugin/`, `vendor/`, `upload/`, dan `.htaccess`. Copy/merge manual adalah pilihan untuk pembaruan selektif atau file custom APP.
@@ -161,16 +160,9 @@ public $helpers = [
 
 Gejalanya kalau lupa: `Call to undefined function versi()` → HTTP 500 di **semua** halaman.
 
-#### Seeder CORE tidak dipublish atau berjalan otomatis
+#### Database dan seeder
 
-Seeder CORE berada di `src/Database/Seeds/`, bukan di sumber daya publish.
-Jalankan secara eksplisit menggunakan nama kelas penuh bila APP membutuhkannya.
-
-- `SettingsSeeder` mengisi konfigurasi dasar situs pada tabel `settings`.
-- `UserSeeder` membuat empat akun contoh sesuai group `superadmin`, `admin`, `developer`, dan `user`, beserta profilnya. Atur `seed.userPassword` pada konfigurasi lokal (minimal delapan karakter). Seeder hanya dapat dijalankan melalui CLI development/testing; akun yang sudah sesuai tidak direset.
-
-> Lokasi migrasi dan seeder serta cara pemanggilannya dicatat pada
-> [`src/Dokumen/Konsep.md`](src/Dokumen/Konsep.md) bagian Publikasi dan Database.
+Migrasi dan seeder runtime tetap di paket. Ikuti [Database CORE](COMMAND.md#database-core) untuk urutan dan batas penggunaannya.
 
 ---
 
@@ -247,15 +239,9 @@ public/plugin/
 
 Riwayat login menggunakan tabel Shield `auth_logins`. Helper `crb_device` menurunkan informasi perangkat dari `user_agent` saat dibaca.
 
-## 4f. Saat mengedit `*.min.js` hati-hati
+## 4f. Aset JavaScript
 
-File JS core meskipun bernama `.min.js` tetap berupa kode terbaca. Dua jebakan yang sudah pernah terjadi:
-
-1. **Penggantian string berulang** bisa menghasilkan `Lokasi.vendor()+Lokasi.vendor()+"…"`. Selalu cek hasilnya.
-2. **String di dalam JS yang sudah di-escape** bisa menghasilkan `"path"",` — dengan kutip ganda menggantung.
-
-Wajib setelah mengubah JS mana pun: `node --check <file>`. Core tidak punya lint di CI, jadi ini satu-satunya
-penjaga yang andal.
+File JavaScript CORE yang bernama `.min.js` dapat berupa kode yang terbaca. Gunakan `node --check <file>` setelah mengubah JavaScript dan periksa integrasi pemanggil yang terdampak.
 
 ## 4g. Nama service core tidak boleh bentrok dengan CI4
 
@@ -332,8 +318,7 @@ CirebonwebStat({ endpoint: Lokasi.vendor() + 'statistik/user-list' })
 CirebonwebForm.Fetch(Lokasi.vendor() + 'log-email/hapus', { ids: ids }, 'POST', {})
 ```
 
-> Path relatif seperti `"log-email/hapus"` kelihatan benar, tapi resolve ke root bukan ke `/vendor/`.
-> Gejalanya: endpoint kena 404 padahal halamannya sendiri 200. Sudah pernah terjadi di halaman ini.
+> Path relatif seperti `"log-email/hapus"` dapat mengarah ke URL yang salah. Gunakan URL yang dibentuk dari konfigurasi APP.
 
 ---
 
@@ -359,41 +344,17 @@ bukan properti `Crb`; APP mengelolanya melalui `CrbAkses::$modules`.
 
 ### Hak akses dan menu
 
-- `[]` berarti publik; `'session'` berarti seluruh user yang sudah login;
-  daftar group mengizinkan anggota minimal satu group tersebut.
-- User dapat memiliki satu atau beberapa group melalui Shield. Tidak ada
-  bypass global `superadmin`; tambahkan group itu secara eksplisit jika perlu.
-- Filter route `crbAkses` dan helper `aksesMenu()` membaca key kebijakan yang
-  sama. Visibilitas menu tidak menggantikan otorisasi request.
-- Menu APP berada pada `CrbMenu::$menuApp`; override CORE hanya label/ikon
-  melalui `$menuCore`, bukan key/URL atau kebijakan akses.
-- Tidak ada database mapping role→menu, sinkronisasi menu, atau sistem
-  permission CRUD tambahan. APP dapat memakai fasilitas permission Shield.
-- `AuthGroups.php` standar Shield sepenuhnya dikelola APP; CORE tidak menyediakan
-  template atau menetapkan default registrasi. `CrbAkses.php` disediakan sebagai
-  bootstrap CORE, lalu kebijakan modulnya disesuaikan APP secara manual.
-
-Rincian aturan pemberian group pada User List, label `title` dari `AuthGroups`,
-dan keamanan endpoint tersedia di
-[`modul-hak-akses.md`](src/Dokumen/modul-hak-akses.md).
+APP menentukan group/permission Shield, policy modul pada CrbAkses dan metadata navigasi pada CrbMenu. Template baru menggunakan v2; mode v1 tersedia untuk APP existing. Lihat [kontrak hak akses](src/Dokumen/modul-hak-akses.md), bukan mapping role→menu atau duplikasi permission Shield. Menu bukan pengganti filter.
 
 ### Override controller CORE
 
-Membuat class APP dengan nama yang sama tidak otomatis mengganti route CORE.
-Untuk profil, ubah namespace grup dan isi hook yang diperlukan:
+Class APP dengan nama sama tidak otomatis mengganti controller CORE. Contoh v2:
 
 ```php
-$crb->profil()->routes($routes, [
-    'namespace' => 'App\\Controllers',
-    'filter'    => 'crbAkses:profil',
-]);
+$crb->profil()->routesV2($routes, ['namespace' => 'App\\Controllers']);
 ```
 
-Subclass APP memperluas `Cirebonweb\Controllers\Profil`, bukan menyalin isinya.
-Hook yang tersedia: `profilData()`, `profilView()`, dan `infoValidationRules()`.
-Method aksi tetap `public`. Pemilik dapat mengelola profil sendiri; profil user
-lain memerlukan policy `vendor.user-list`, termasuk endpoint perubahannya.
-Lihat [`modul-profil.md`](src/Dokumen/modul-profil.md).
+Subclass memperluas controller dan hook yang didokumentasikan. Jangan menimpa filter grup v2 atau menghubungkan writer di luar cakupan audit. Lihat [modul profil](src/Dokumen/modul-profil.md).
 
 ---
 

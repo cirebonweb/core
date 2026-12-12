@@ -1,7 +1,6 @@
 # Modul Hak Akses — cirebonweb-core
 
-Dokumen ini menjadi dokumentasi utama modul hak akses CORE, merangkum konsep
-final, keputusan, dan panduan penerapannya.
+Kontrak hak akses, navigasi, dan administrasi pengguna yang tersedia pada source CORE. Penerapan APP mengikuti konfigurasi efektif dan versi paket terpasang.
 
 Template APP baru memakai `accessVersion = 2` dan Lihat global Owner di luar `vendor.*`. APP existing dengan versi 1 atau properti absen tetap legacy; lihat [mode v2](#mode-v2).
 
@@ -18,7 +17,7 @@ konfigurasi vendor `app/Config/CrbAkses.php` dan `app/Config/CrbMenu.php`.
 
 APP menentukan aturan akses setiap modul dalam `app/Config/CrbAkses.php`.
 Pendaftaran route dan visibilitas menu memakai key modul dan kebijakan yang
-sama:
+sama. **Khusus mode v1 (legacy)**:
 
 - `[]`: publik, tidak perlu login.
 - `'session'`: semua user yang sudah login, tanpa pembatasan group.
@@ -36,11 +35,7 @@ bersifat aditif: user dapat membuka modul jika menjadi anggota minimal satu
 group yang diizinkan pada modul tersebut. APP dapat memperketat kebijakan
 sesuai kebutuhan proyek, tetapi CORE tidak membatasi user menjadi satu group.
 
-Dukungan multi-group pada User List telah diterapkan pada 25 November 2026,
-termasuk Select2 multi-value, pembacaan group, dan validasi/penerapan group
-pada server.
-Revisi dokumentasi 30 November 2026 menyelaraskan konsep ini dengan source;
-tidak mengubah implementasi atau menyatakan uji runtime baru.
+User List mendukung beberapa group melalui Select2, pembacaan group, dan validasi server sesuai kontrak masing-masing mode. APP dapat membatasi komposisi group, tetapi hook legacy tidak otomatis berlaku pada writer v2.
 
 Daftar group dan default registrasi ditentukan APP melalui konfigurasi standar
 Shield `app/Config/AuthGroups.php`. CORE tidak menyediakan atau mem-publish
@@ -59,7 +54,7 @@ bawaannya.
 
 ### Aturan pemberian group di User List CORE
 
-Aturan ini adalah aturan internal fitur pengelolaan user CORE, bukan kebijakan
+**Mode v1.** Aturan ini adalah aturan internal fitur pengelolaan user CORE, bukan kebijakan
 keamanan route:
 
 - `superadmin` dapat memilih satu atau beberapa group yang terdaftar pada konfigurasi `AuthGroups`.
@@ -98,7 +93,7 @@ berada pada `$menuCore`. Pengaturan akses menu tidak didefinisikan di
 
 ### Konfigurasi kebijakan modul
 
-Contoh pada bagian ini berlaku untuk legacy; untuk v2 lihat bagian 11.
+Contoh pada bagian ini berlaku untuk mode v1; untuk default APP baru lihat [Mode v2](#mode-v2).
 
 `src/Publish/Config/CrbAkses.php` dipublish menjadi `app/Config/CrbAkses.php`.
 Gunakan key modul sebagai kunci. Nilai dapat berupa daftar group, `[]` untuk
@@ -218,7 +213,7 @@ class CrbMenu extends BaseConfig
 ```
 
 Tambahkan key menu tersebut ke daftar `$modules` di `app/Config/CrbAkses.php`.
-Pertahankan seluruh entri modul lain yang digunakan APP/CORE:
+Contoh policy dan route berikut khusus v1; pertahankan seluruh entri modul lain yang digunakan APP/CORE:
 
 ```php
 public array $modules = [
@@ -261,11 +256,9 @@ modul yang sama dengan filter route.
 - Untuk metadata menu internal CORE, helper dipanggil dengan sumber `core`.
 - Key yang tidak ditemukan tidak ditampilkan.
 - Kebijakan key modul dibaca dari `CrbAkses::$modules`.
-- Daftar group kosong (`[]`) berarti item terlihat untuk semua pengunjung.
-- Kebijakan `'session'` berarti item terlihat untuk semua user yang sudah login.
-- Daftar group berisi nama group berarti item hanya terlihat bagi user dari
-  salah satu group tersebut.
-- Key kebijakan yang tidak terdaftar merupakan kesalahan konfigurasi.
+- Mode v1: `[]` publik, `'session'` sesi layak, daftar group sesuai membership.
+- Mode v2: visibilitas mengikuti Lihat atau level/gate khusus item CORE (misalnya Optimasi, Log Email, Riwayat Pengguna). Lihat [Mode v2](#mode-v2).
+- Key kebijakan yang tidak terdaftar merupakan kesalahan konfigurasi; jangan gunakan untuk menu aktif.
 
 Contoh penggunaan:
 
@@ -300,20 +293,14 @@ Key harus menunjuk item dengan URL. Endpoint tetap harus didaftarkan di
 
 ## 5. Route dan keamanan
 
-CORE menyediakan route melalui `CrbRoutes`. Routes hasil publish mendaftarkan
-filter `crbAkses` untuk setiap grup route CORE. Filter dan menu membaca
-key yang sama dari `CrbAkses::$modules`.
+CORE menyediakan route melalui `CrbRoutes`. Filter dan menu membaca key yang sama dari `CrbAkses::$modules`. Template memakai `routesV2()` dengan policy per endpoint pada v2, dan `routes()` pada v1. Contoh v1:
 
 ```php
 $routes->get('/', 'Home::index', ['filter' => 'crbAkses:home.dashboard']);
 $crb->userList()->routes($routes, ['filter' => 'crbAkses:vendor.user-list']);
 ```
 
-Saat APP mendaftarkan route tambahan, gunakan alias filter yang sama dengan
-key modul sesuai `CrbAkses::$modules`. Grup route CORE menerapkan filter pada
-semua endpoint dalam grup tersebut, termasuk endpoint AJAX/API. Pastikan semua
-route nonpublik memakai filter `crbAkses` atau filter keamanan APP lain
-yang sesuai.
+Saat APP mendaftarkan route tambahan, gunakan alias filter dengan key modul sesuai `CrbAkses::$modules`. Pada v2 gunakan level eksplisit, sesuai [Helper, route, UI dan scope](#helper-route-ui-dan-scope). Lindungi semua endpoint nonpublik, termasuk AJAX/API.
 
 ## 6. Cakupan hak akses
 
@@ -330,18 +317,7 @@ individual yang terkendali. Tidak perlu menduplikasi fasilitas Shield atau
 membuat tabel mapping menu. Bentuk kebijakan bisnis tetap tanggung jawab APP,
 bukan kontrak baru CORE.
 
-CORE tidak memaksakan bypass global `superadmin`. APP dapat mencantumkan
-`superadmin` pada daftar group tiap modul bila akses diperlukan. Aturan
-superadmin pada User List CORE hanya berlaku untuk pemberian group dan bukan
-bypass keamanan route.
-
-Penjelasan desain (30 November 2026): sesuai prinsip pada bagian 1, CORE
-bersifat reusable dan tidak menentukan kewenangan bisnis atas nama APP.
-APP dapat memberi Owner akses semua modul sesuai kebijakannya sendiri;
-akses tersebut tidak otomatis memberikan izin mutasi, permission khusus,
-atau pengecualian terhadap validasi domain dan keamanan backend. Penjelasan
-ini merupakan penjabaran prinsip arsitektur yang berlaku, bukan kutipan
-alasan historis yang pernah dicatat secara eksplisit.
+CORE tidak memaksakan bypass otomatis `superadmin`. Template v2 memberi Owner Lihat global dengan pengecualian `vendor.*`; APP menentukan grant lokal, batas data dan permission khusus. Hak mutasi dan wewenang domain tidak otomatis mengikuti jabatan.
 
 ## 7. Data dan sinkronisasi
 
@@ -369,6 +345,19 @@ tombol sinkronisasi. APP mendefinisikan group per modul pada
 
 Template baru memakai v2 dengan route bawaan berlevel eksplisit. Owner mendapat Lihat global selain modul teknis vendor.*; grant lokal teknis tetap berlaku. Programmer menggunakan grant teknis eksplisit, bukan bypass global bisnis. APP bebas menyesuaikan konfigurasi publish. APP existing harus memperbarui policy, route, dan helper sebelum memilih v2.
 
+### Default template APP
+
+| Key modul | Policy bawaan |
+|---|---|
+| home.dashboard, dropdown | session (Lihat) |
+| profil | kelola: session |
+| vendor.user-list | superadmin, developer (Kelola) |
+| vendor.setting-umum | superadmin (Kelola) |
+| vendor.user-login, vendor.setting-optimasi | superadmin, admin, developer (Kelola) |
+| vendor.statistik, vendor.setting-cache, vendor.log-email | superadmin (Kelola) |
+
+Grant global `lihat: [superadmin]` dengan `globalExcept: [vendor.*]`. `profil.lintas` dan `vendor.log-user` tidak terdaftar secara default; daftarkan secara eksplisit jika diperlukan. Untuk modul sensitif yang baru didaftarkan (misalnya profil.lintas), tinjau globalExcept agar grant global tidak memberikan hak lintas akun tanpa keputusan APP. Audit writer dan reader profil default nonaktif, scope riwayat user null. Delegasi akun biasa dijelaskan pada bagian User List. APP memastikan seluruh group rujukan termasuk group protected terdaftar, serta permission Shield yang dibutuhkan tersedia; default tersebut bukan matriks bisnis atau izin Production.
+
 ### Tingkat umum dan permission
 
 - Template APP baru menetapkan integer accessVersion=2; APP existing dengan accessVersion=1 atau properti absen tetap legacy. Legacy [] publik, session dan list group tetap semantik lama (level maksimal Lihat, bukan klasifikasi mutasi); sesi/grup terproteksi kini memeriksa kelayakan aktor. V2 hanya integer 2; nilai lain ditolak.
@@ -393,7 +382,7 @@ public array $modules = [
 
 ### Helper, route, UI dan scope
 
-`tingkatAkses($module)` memberi level umum; `aksesModul($module, 'lihat'|'kelola')` untuk v2 wajib level eksplisit (satu argumen fail closed, legacy tetap). `crb_access_action($module, $level, $permission)` memeriksa permission native tambahan jika diminta, termasuk legacy; legacy tidak membedakan level mutasi. `aksesMenu()` dan dispatcher memeriksa Lihat, CrbMenu hanya metadata. Kontrol aktivitas tanpa hak disabled sesuai standar umum; C3 User List menyembunyikan aksi yang tidak tersedia, bukan perubahan standar semua modul. Backend wajib menolak request langsung; POST bisa baca, GET tidak otomatis aman. `crb_access_actor()` membutuhkan authenticator Session Shield, loggedIn, active, tidak banned, isActivated; pending tidak lolos. Public read tetap tersedia.
+`tingkatAkses($module)` memberi level umum; `aksesModul($module, 'lihat'|'kelola')` untuk v2 wajib level eksplisit (satu argumen fail closed, legacy tetap). `crb_access_action($module, $level, $permission)` memeriksa permission native tambahan jika diminta, termasuk legacy; legacy tidak membedakan level mutasi. `aksesMenu()` dan dispatcher memeriksa Lihat atau gate khusus item CORE, CrbMenu hanya metadata. Kontrol aktivitas tanpa hak dinonaktifkan atau tidak ditampilkan sesuai fitur; User List menyembunyikan aksi yang tidak tersedia. Backend wajib menolak request langsung; POST bisa baca, GET tidak otomatis aman. `crb_access_actor()` membutuhkan authenticator Session Shield, loggedIn, active, tidak banned, isActivated; pending tidak lolos. Public read tetap tersedia.
 
 `CrbRoutes::routesV2()` mengklasifikasi handler eksplisit; tidak menerima override filter grup. Filter v2 `crbAkses:modul,lihat|kelola[,session|api[,permission]]`: level eksplisit wajib; tanpa mode untuk baca publik sesuai policy, session/api mewajibkan aktor; permission membutuhkan mode. Invalid fail closed; sesi tidak layak redirect login HTML atau 401 API, aktor sah tanpa akses 403, no-cache untuk respons filter. Legacy routes()/daftarRute() tetap; jangan memakai auto-routing atau mengganti namespace/filter hingga guard dan kompatibilitas teruji.
 
@@ -407,7 +396,7 @@ Dialog perubahan group (Select2 label AuthGroups, ID dan group_state) tetap terp
 
 ### User List: administrasi akun biasa v2
 
-`userAccountAdministration = true` mengaktifkan route tambah, edit akun dan perubahan status hanya saat `UserAudit::allowsUncoveredWriter()` (audit/epoch off). Properti absen atau false tetap menutup fitur; template baru mengaktifkannya untuk delegasi `user` kepada `superadmin` dan `developer`. Tidak ada hak global bisnis atau akses akun protected. Scope target mengikuti `userGroupDelegation`, termasuk pengecualian grant modul/Shield dan group protected; APP harus mengecualikan hak domain eksternal. Kelola `vendor.user-list` + `users.create` untuk tambah, + `users.edit` untuk baca form/edit/status. Target edit aktif atau, khusus status, nonaktif banned; bukan diri, tanpa direct permission dan seluruh group dalam opsi delegasi. Pembuatan memilih group eksplisit, bukan default tersembunyi. Edit tidak mengubah group; perubahan group memakai dialog/command terpisah. Native Shield menyimpan username/email/password; response tidak memuat hash/token. Writer mensyaratkan model native dan koneksi default MySQLi/InnoDB bersama, lock aktor/target berurutan, revalidasi policy/target dan hasil persisten. Perubahan akun/status hanya untuk satu identity email_password; akun beridentity tambahan ditolak. Cabut sesi database dan remember token dalam transaksi yang sama, tanpa klaim fence sesi in-flight atau audit akun lengkap. Fitur tidak membuka delete akun, administrasi privileged, direct permission atau assignment group bisnis di luar scope delegasi. Jika audit diaktifkan, route dan writer akun ditutup sampai cakupan audit akun tersedia.
+`userAccountAdministration = true` mengaktifkan route tambah, edit akun dan perubahan status hanya saat `UserAudit::allowsUncoveredWriter()` (audit/epoch off). Properti absen atau false tetap menutup fitur; template baru mengaktifkannya untuk delegasi `user` kepada `superadmin` dan `developer`. Tidak ada hak global bisnis atau akses akun protected. Scope target mengikuti `userGroupDelegation`, termasuk pengecualian grant modul/Shield dan group protected; APP harus mengecualikan hak domain eksternal. Kelola `vendor.user-list` + `users.create` untuk tambah, + `users.edit` untuk baca form/edit/status. Target edit aktif atau, khusus status, nonaktif banned; bukan diri, tanpa direct permission dan seluruh group dalam opsi delegasi. Pembuatan memilih group eksplisit, bukan default tersembunyi. Edit tidak mengubah group; perubahan group memakai dialog/command terpisah. Native Shield menyimpan username/email/password; response tidak memuat hash/token. Writer mensyaratkan model native dan koneksi default MySQLi/InnoDB bersama, lock aktor/target berurutan, revalidasi policy/target dan hasil persisten. Target edit/status harus memiliki tepat satu identity email_password; pemeriksaan juga berlaku ketika menampilkan opsi edit dan membaca form akun. Akun beridentity tambahan ditolak. Cabut sesi database dan remember token dalam transaksi yang sama, tanpa klaim fence sesi in-flight atau audit akun lengkap. Fitur tidak membuka delete akun, administrasi privileged, direct permission atau assignment group bisnis di luar scope delegasi. Jika audit diaktifkan, route dan writer akun ditutup; [cakupan audit yang tersedia](modul-log.md#3-writer-yang-tercakup) tidak mencakup lifecycle akun.
 
 ### Administrasi grant internal
 

@@ -31,33 +31,22 @@ controller dipindahkan ke APP.
 
 ## Konsekuensi namespace route CORE
 
-`CrbRoutes::routes()` menambahkan `'namespace' => 'Cirebonweb\Controllers'`
-secara default. Artinya route `profil` **selalu** menunjuk
-`Cirebonweb\Controllers\Profil`, walaupun APP membuat class dengan nama yang
-sama. Class `App\Controllers\Profil` tidak akan terpanggil kecuali namespace
-grup route diubah oleh APP.
-
-Opsi `namespace` sudah diteruskan `routes(RouteCollection $routes, array $options)`
-ke `RouteCollection::group()`, sehingga APP cukup menggantinya:
+Route CORE memakai namespace Cirebonweb\Controllers secara default. Class APP dengan nama sama tidak otomatis dipakai. Ganti pendaftaran grup sesuai mode aktif, bukan menambah duplikat. Untuk v2 tanpa audit writer:
 
 ```php
-// app/Config/Routes.php
+$crb->profil()->routesV2($routes, ['namespace' => 'App\\Controllers']);
+```
+
+Untuk mode v1:
+
+```php
 $crb->profil()->routes($routes, [
     'namespace' => 'App\\Controllers',
     'filter'    => 'crbAkses:profil',
 ]);
 ```
 
-Semua endpoint grup (`profil`, `profil/update-foto`, `profil/update-akun`,
-`profil/update-info`, `profil/get-perangkat`, `profil/logout-perangkat`)
-langsung diarahkan ke controller APP. Tidak ada route yang perlu ditulis ulang,
-sehingga tidak ada risiko satu endpoint tertinggal di CORE.
-
-Jika APP tidak membutuhkan controller sendiri, gunakan bentuk bawaan:
-
-```php
-$crb->profil()->routes($routes, ['filter' => 'crbAkses:profil']);
-```
+Jika tidak membutuhkan override, gunakan pendaftaran bawaan pada template Routes. V2 tidak menerima override filter grup; writer Info/Foto audited hanya controller CORE. Seluruh endpoint yang memang tersedia pada mode aktif memakai namespace yang dipilih, sesuai gate masing-masing.
 
 ## Kontrak yang harus dijaga CORE
 
@@ -148,15 +137,15 @@ sepenuhnya, dan catat alasan penggantian pada APP.
 
 Tambahkan method `public` baru di `App\Controllers\Profil` dan daftarkan route
 sendiri di `app/Config/Routes.php` dengan filter kebijakan yang sesuai
-(`crbAkses:profil` atau key modul baru):
+(pada v2 gunakan level eksplisit, pada v1 gunakan `crbAkses:profil` atau key modul baru):
 
 ```php
-$routes->post('profil/simpan-kota', 'Profil::simpanKota', ['filter' => 'crbAkses:profil']);
+$routes->post('profil/simpan-kota', 'Profil::simpanKota', ['filter' => 'crbAkses:profil,kelola,api']);
 ```
 
 ## Pengaturan profil user lain
 
-Pengguna dapat melihat dan mengubah profilnya sendiri. Untuk melihat atau
+**Mode v1.** Pengguna dapat melihat dan mengubah profilnya sendiri. Untuk melihat atau
 mengubah profil pengguna lain, ia harus lolos policy `vendor.user-list` pada
 `CrbAkses::$modules`. Pemeriksaan ini berlaku pada controller untuk tampilan
 profil serta endpoint ubah foto, akun, dan informasi; menyembunyikan elemen UI
@@ -172,8 +161,7 @@ pemilik profil.
 Endpoint perubahan juga memastikan `profil_id` terkait dengan `user_id` yang
 dituju; ID yang dikirim klien tidak dipercaya sebagai bukti kepemilikan.
 
-Override controller tidak boleh melemahkan pemeriksaan ini tanpa keputusan
-kebijakan APP yang eksplisit.
+Override controller tidak boleh melemahkan pemeriksaan akses dan kepemilikan. Untuk v2 gunakan aturan profil sendiri/lintas akun di bawah.
 
 ## Sinkronisasi APP
 
@@ -213,6 +201,9 @@ Hosting memerlukan public/upload/profil direktori biasa yang dapat ditulis aplik
 
 ## Sesi perangkat
 
+Template Session memakai CI4 DatabaseHandler pada `auth_sesi`, cookie `sesi`, expiration 7200 detik, timeToUpdate 900 detik, regenerateDestroy true, DBGroup default, matchIP false. `timestamp` merekam aktivitas sesi, `created_at` waktu pembuatan yang ditampilkan dalam timezone APP. Periksa konfigurasi efektif dan session storage sebelum memakai operasi revokasi.
+
 - Kelayakan akun untuk sesi/grup melalui crb_access_actor juga pada legacy; public tetap. AuthSesiLibrari::logoutPerangkatLain menghapus sesi terdaftar akun pemanggil kecuali sesi aktif pemanggil, cabut seluruh token remember akun termasuk yang tidak terpetakan dan milik pemanggil; remember_id pada sesi pemanggil menjadi NULL dalam transaksi, sesi aktif tetap.
 - logoutGlobal(userId, callback status opsional) internal, tidak membuka endpoint baru; hapus sesi terdaftar target dan token remember target. UserList::updateStatus legacy (gate writer yang berlaku) memanggilnya saat nonaktif, melarang menonaktifkan diri, tidak mengakhiri sesi admin; status dan purge satu transaksi, kegagalan pencabutan bukan sukses. Aktivasi ulang tidak memulihkan token/sesi lama. Kegagalan cache setelah commit tidak mengubah hasil sukses DB.
+- Administrasi akun biasa v2 memakai `logoutGlobalForAccountAdministration` untuk perubahan akun/status dengan lock actor dan target dan pencabutan sesi/remember dalam transaksi; lihat [kontrak User List](modul-hak-akses.md#user-list-administrasi-akun-biasa-v2).
 - Hanya CI4 DatabaseHandler tabel sesi CORE, MySQLi bersama, InnoDB dan model/koneksi yang didukung. Sesi tanpa metadata ID, request in-flight, pemulihan snapshot, pending/action/token non-session, race dan storage/provider/override lain bukan cakupan jaminan ini.

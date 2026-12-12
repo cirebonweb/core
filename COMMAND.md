@@ -74,11 +74,11 @@ sebagai tiga perintah terpisah.
 
 ## Memperbarui APP yang menggunakan CORE
 
-Periksa bagian **File Publish yang diperbarui** pada deskripsi rilis CORE. File di `src/Publish/Config`, `Controllers` dan `Views` dipetakan ke `app/`, sedangkan `Public` dan `Writable` dipetakan ke direktori APP terkait. Pembaruan Composer tidak menimpa salinan tersebut secara otomatis.
+Periksa bagian **File Publish yang diperbarui** pada deskripsi rilis CORE. Pada penerbitan rilis, daftar tersebut berasal dari diff tag sebelumnya ke tag final dan mencantumkan path sumber, tujuan APP, serta tindakan merge/publish; nyatakan jika tidak ada perubahan Publish. Tidak perlu menyalin riwayat pekerjaan ke dokumen fitur. File di `src/Publish/Config`, `Controllers` dan `Views` dipetakan ke `app/`, sedangkan `Public` dan `Writable` dipetakan ke direktori APP terkait. Pembaruan Composer tidak menimpa salinan tersebut secara otomatis.
 
 Tinjau `php spark cirebonweb:publish --all --dry-run`, kemudian salin atau gabungkan hanya file yang diperlukan. Pertahankan konfigurasi dan override APP yang sah. Gunakan `--force` hanya pada sumber daya yang memang boleh ditimpa.
 
-Pada autentikasi, setelan Registrasi dan Login Tanpa Sandi pada Pengaturan Umum mengikuti kebijakan APP/Shield. `Auth.allowRegistration` dan `Auth.allowMagicLinkLogins` menentukan batas fitur yang diizinkan; setelan situs dapat membuka atau menutup fitur dalam batas tersebut. Gunakan registrasi route CORE sesuai template `src/Publish/Config/Routes.php` dan group default registrasi yang tidak memiliki hak istimewa. Fitur yang tidak diizinkan oleh kebijakan tidak tersedia pada Pengaturan Umum.
+Ikuti [kontrak autentikasi](src/Dokumen/modul-autentikasi.md) ketika menggabungkan Routes dan pengaturan Registrasi/Login Tanpa Sandi.
 
 ## 🚀 Publish Konfigurasi
 ```bash
@@ -89,7 +89,7 @@ php spark cirebonweb:publish --config
 
 > Perintah ini mem-publish konfigurasi bootstrap dari `src/Publish/Config`,
 > termasuk konfigurasi vendor `CrbAkses.php` dan `CrbMenu.php`, serta contoh
-> `Routes.php` untuk APP. Filter route memakai policy group APP pada konfigurasi
+> `Routes.php` untuk APP. Filter route memakai policy APP pada konfigurasi
 > `CrbAkses.php`.
 
 ```ruby
@@ -130,10 +130,7 @@ dan default registrasi melalui `app/Config/AuthGroups.php` standar Shield.
 Pastikan group yang dirujuk policy, fitur, atau seeder terdaftar sebelum digunakan;
 publisher CORE tidak membuat daftar group tersebut.
 
-Template APP baru memakai `accessVersion = 2`, Lihat global Owner di luar `vendor.*`, dan akses teknis eksplisit per modul. `'public'` berarti Lihat publik, `'session'` Lihat sesi, daftar group Kelola, dan `'deny'` menolak seluruh akses. APP existing dapat mempertahankan konfigurasi dan route mode 1; `[]` publik hanya pada legacy. Tidak ada bypass otomatis pada resolver. Kebijakan filter dan visibilitas menu
-memakai key yang sama; menu APP serta override label/ikon CORE berada di
-`CrbMenu`, bukan sebagai mapping role→menu di database. Lihat
-[`modul-hak-akses.md`](src/Dokumen/modul-hak-akses.md).
+Template baru menggunakan v2; APP existing tidak berubah otomatis. Selaraskan policy, route, menu, delegasi, dan permission Shield menurut [konfigurasi dan sinkronisasi hak akses](src/Dokumen/publish-hak-akses.md).
 
 ## 🚀 Publish Controller
 ```bash
@@ -202,7 +199,7 @@ eksplisit menggunakan nama kelas penuh, misalnya:
 php spark db:seed 'Cirebonweb\Database\Seeds\SettingsSeeder'
 ```
 
-Tinjau isi seeder contoh sebelum dijalankan, terutama di lingkungan produksi.
+`SettingsSeeder` menulis nilai contoh Settings; jangan menjalankannya ulang pada APP berisi konfigurasi yang harus dipertahankan. `UserSeeder` membuat empat akun contoh dan profil, hanya CLI development/testing; atur `seed.userPassword` lokal minimal 8 karakter dan pastikan group terdaftar. Akun existing yang group/profilnya sesuai dilewati; konflik ditolak. Lihat [panduan instalasi](README.md). Jangan gunakan seeder akun contoh untuk provisioning Production.
 
 ## 🚀 Publish Aset Publik
 ```bash
