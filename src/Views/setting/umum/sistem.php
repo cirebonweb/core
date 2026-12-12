@@ -6,8 +6,13 @@
                 <label class="input-group-text"><i class="bi bi-translate"></i></label>
             </div>
             <select id="authRegistration" name="authRegistration" class="form-control">
-                <option value="true" <?= setting('App.authRegistration') === "true" ? 'selected' : '' ?>>Buka</option>
-                <option value="false" <?= setting('App.authRegistration') === "false" ? 'selected' : '' ?>>Tutup</option>
+                <?php if (\Cirebonweb\Libraries\AuthAvailability::permitted('authRegistration')) : ?>
+                    <?php $open = \Cirebonweb\Libraries\AuthAvailability::open('authRegistration'); ?>
+                    <option value="true" <?= $open ? 'selected' : '' ?>>Buka</option>
+                    <option value="false" <?= ! $open ? 'selected' : '' ?>>Tutup</option>
+                <?php else : ?>
+                    <option value="false">Tidak tersedia (kebijakan aplikasi)</option>
+                <?php endif ?>
             </select>
         </div>
     </div>
@@ -19,8 +24,13 @@
                 <label class="input-group-text"><i class="bi bi-shield-plus"></i></label>
             </div>
             <select id="authMagicLink" name="authMagicLink" class="form-control">
-                <option value="true" <?= setting('App.authMagicLink') === "true" ? 'selected' : '' ?>>Buka</option>
-                <option value="false" <?= setting('App.authMagicLink') === "false" ? 'selected' : '' ?>>Tutup</option>
+                <?php if (\Cirebonweb\Libraries\AuthAvailability::permitted('authMagicLink')) : ?>
+                    <?php $open = \Cirebonweb\Libraries\AuthAvailability::open('authMagicLink'); ?>
+                    <option value="true" <?= $open ? 'selected' : '' ?>>Buka</option>
+                    <option value="false" <?= ! $open ? 'selected' : '' ?>>Tutup</option>
+                <?php else : ?>
+                    <option value="false">Tidak tersedia (kebijakan aplikasi)</option>
+                <?php endif ?>
             </select>
         </div>
     </div>

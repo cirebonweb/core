@@ -7,7 +7,9 @@ use Cirebonweb\Libraries\EmailLibrari;
 use CodeIgniter\Shield\Models\UserIdentityModel;
 use CodeIgniter\Shield\Authentication\Authenticators\Session;
 use CodeIgniter\HTTP\IncomingRequest;
+use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\I18n\Time;
+use Cirebonweb\Libraries\AuthAvailability;
 
 /**
  * Controller untuk fitur Magic Link Login dengan kustomisasi pengiriman email.
@@ -15,13 +17,25 @@ use CodeIgniter\I18n\Time;
  */
 class MagicLink extends ShieldMagicLink
 {
+    public function loginView()
+    {
+        return AuthAvailability::open('authMagicLink') ? parent::loginView() : $this->disabled();
+    }
+
+    public function verify(): RedirectResponse
+    {
+        return AuthAvailability::open('authMagicLink') ? parent::verify() : $this->disabled();
+    }
+
+    private function disabled(): RedirectResponse
+    {
+        return redirect()->route('login')->with('error', lang('Auth.magicLinkDisabled'));
+    }
+
     public function loginAction()
     {
-        if (! \Cirebonweb\Libraries\UserAudit::allowsUncoveredWriter()) {
-            return redirect()->route('login');
-        }
-        if (! setting('Auth.allowMagicLinkLogins')) {
-            return redirect()->route('login')->with('error', lang('Auth.magicLinkDisabled'));
+        if (! AuthAvailability::open('authMagicLink')) {
+            return $this->disabled();
         }
 
         // Validasi email

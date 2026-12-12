@@ -1,4 +1,4 @@
-<?= $this->extend('email/layout') ?>
+<?= $this->extend('Cirebonweb\\email\\layout') ?>
 
 <?= $this->section('content') ?>
 <h2><?= lang('Auth.magicLinkSubject') ?></h2>

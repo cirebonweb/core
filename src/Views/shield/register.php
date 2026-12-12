@@ -10,8 +10,9 @@
 		<div class="register-logo"> <img src="<?= base_url('upload/logo/') . setting('App.logoWarna') ?>" style="max-width:90%" title="<?= setting('App.siteNama'); ?>"> </div>
 		<div class="card card-outline card-primary">
 			<div class="card-body mt-2">
-				<?= view('Cirebonweb\Views\Shield\error') ?>
+				<?= view('Cirebonweb\shield\error') ?>
 				<form action="<?= url_to('register') ?>" method="post" class="mb-2">
+					<?= csrf_field() ?>
 					<label for="email"><?= lang('Auth.email') ?></label>
 					<div class="input-group mb-3">
 						<input type="email" class="form-control" name="email" inputmode="email" autocomplete="email" value="<?= old('email') ?>" required>

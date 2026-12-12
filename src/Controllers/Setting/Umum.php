@@ -5,6 +5,7 @@ namespace Cirebonweb\Controllers\Setting;
 use App\Controllers\BaseController;
 use Cirebonweb\Models\SettingModel;
 use Cirebonweb\Libraries\EmailLibrari;
+use Cirebonweb\Libraries\AuthAvailability;
 
 class Umum extends BaseController
 {
@@ -40,8 +41,11 @@ class Umum extends BaseController
         }
 
         try {
-            setting('App.authRegistration', $this->request->getPost('authRegistration'));
-            setting('App.authMagicLink', $this->request->getPost('authMagicLink'));
+            foreach (['authRegistration', 'authMagicLink'] as $feature) {
+                if (AuthAvailability::permitted($feature)) {
+                    setting('App.' . $feature, $this->request->getPost($feature));
+                }
+            }
             setting('App.authRemembering', $this->request->getPost('authRemembering'));
             setting('App.authRememberLength', $this->request->getPost('authRememberLength'));
         } catch (\Throwable $e) {
@@ -141,6 +145,9 @@ class Umum extends BaseController
             ];
 
             foreach ($data as $key => $value) {
+                if (in_array($key, ['authRegistration', 'authMagicLink'], true) && ! AuthAvailability::permitted($key)) {
+                    continue;
+                }
                 $existing = $this->settingModel->where('key', $key)->first();
                 if ($existing) {
                     $this->settingModel->update($existing['id'], ['value' => $value]);

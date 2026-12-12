@@ -53,10 +53,4 @@ if (crb_access_version() === 2) {
     $crb->dropdown()->routes($routes, ['filter' => 'crbAkses:dropdown']);
 }
 
-// Auth: login & magic link ditangani core, sisanya Shield.
-if (\Cirebonweb\Libraries\UserAudit::allowsUncoveredWriter()) {
-    service('auth')->routes($routes, ['except' => ['magic-link']]);
-    $crb->auth()->routes($routes);
-} else {
-    service('auth')->routes($routes, ['only' => ['login', 'logout']]);
-}
+\Cirebonweb\Libraries\AuthAvailability::routes($routes, $crb);
