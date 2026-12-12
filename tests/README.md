@@ -22,3 +22,23 @@ Bootstrap memuat class dan helper CORE langsung dari source. Tes integrasi
 menggunakan migrasi Shield/Settings dalam SQLite `:memory:`, fixture config
 dan sesi CI4 yang disimulasikan, serta entity, authenticator dan model Shield
 nyata. Tidak melakukan request HTTP, publish, atau memuat event CORE.
+
+## Magic Link dan SMTP development
+
+Jalankan regresi transport tanpa jaringan dengan bootstrap PHPUnit di atas,
+tetapi pilih `tests/unit/EmailLibrariTest.php` alih-alih seluruh direktori `tests`.
+
+Untuk smoke HTTP terpisah, gunakan hanya APP demo development di
+`127.0.0.1:8081`, skema lokal `cirebonweb_app`, dan PaperCut yang sudah berjalan
+pada `127.0.0.1:25`. Magic Link harus sudah **Buka**; Registrasi tidak disentuh.
+Gunakan akses DB lokal yang sah untuk pembersihan akun uji (default: CLI MySQL
+XAMPP dan user `root`). Dari root CORE:
+
+```powershell
+& .\tests\smoke\auth\MagicLinkDevelopment.ps1
+```
+
+Smoke membuat akun sekali pakai `@example.invalid`, memeriksa halaman sukses
+dan token sekali pakai, lalu membersihkan baris uji di DB demo. Tidak mengubah
+setelan atau layanan SMTP. Pesan uji tetap ada di inbox PaperCut lokal; hapus
+bila tidak dibutuhkan. Skrip tidak mencetak token maupun password.

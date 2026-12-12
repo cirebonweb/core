@@ -8,7 +8,7 @@
 <body class="hold-transition login-page">
     <div class="login-box">
         <div class="card card-outline rounded-lg">
-            <?= $this->include('Shield/logo') ?>
+            <?= $this->include('Cirebonweb\\shield\\logo') ?>
 
             <div class="card-body">
                 <p><?= lang('Auth.magicLinkDetails', [setting('Auth.magicLinkLifetime') / 60]) ?></p>

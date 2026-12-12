@@ -9,7 +9,7 @@
     <div class="login-box">
         <div class="card card-outline rounded-lg">
 
-            <?= $this->include('Cirebonweb\Shield\logo') ?>
+            <?= $this->include('Cirebonweb\\shield\\logo') ?>
 
             <div class="card-body">
                 <p class="pesan">Kami akan mengirimkan tautan login sementara tanpa password. Cek folder spam jika tidak ada di kotak masuk.</p>
@@ -30,7 +30,7 @@
                     </div>
                 </form>
 
-                <?= $this->include('Cirebonweb\Shield\error') ?>
+                <?= $this->include('Cirebonweb\\shield\\error') ?>
 
                 <div style="border-bottom: 1px solid rgba(0,0,0,.125);" class="my-3"></div>
 

@@ -4,7 +4,8 @@ namespace Cirebonweb\Libraries;
 
 use CodeIgniter\Config\Services;
 use CodeIgniter\Email\Email;
-use Exception;
+use RuntimeException;
+use Throwable;
 
 class EmailLibrari
 {
@@ -26,6 +27,25 @@ class EmailLibrari
      */
     protected function configEmail(): Email
     {
+        if ($this->isDevelopment()) {
+            // Keep the local transport independent of shared services and production credentials.
+            $email = Services::email([
+                'protocol'   => 'smtp',
+                'SMTPHost'   => '127.0.0.1',
+                'SMTPUser'   => '',
+                'SMTPPass'   => '',
+                'SMTPPort'   => 25,
+                'SMTPCrypto' => '',
+                'mailType'   => 'html',
+                'charset'    => 'UTF-8',
+                'CRLF'       => "\r\n",
+                'newline'    => "\r\n",
+            ], false);
+            $email->setFrom(setting('App.smtpEmail') ?? '', setting('App.smtpNama') ?? '');
+
+            return $email;
+        }
+
         // 1. Ambil data konfigurasi kunci dari setting()
         $encryptedPass  = setting('App.smtpPass') ?? '';
         $smtpProtocol   = setting('App.smtpProtocol') ?? '';
@@ -42,22 +62,22 @@ class EmailLibrari
 
         // Jika TTL habis ATAU konfigurasi kunci (termasuk password) jika berubah
         if ($isExpired || $isConfigChanged) {
-            // Reset cache
-            self::$cache['email'] = null;
-            self::$cacheTime = time();
-
             // HANYA DEKRIPSI jika password berubah atau cache expired
             $smtpPassAsli = '';
-            if (! empty($encryptedPass)) {
-                try {
-                    $encrypter = Services::encrypter();
-                    $smtpPassAsli = $encrypter->decrypt(base64_decode($encryptedPass));
-                } catch (\Exception $e) {
-                    log_message('error', 'Gagal mendekripsi SMTP Password: ' . $e->getMessage());
+            if ($smtpProtocol === 'smtp' && $smtpUser !== '') {
+                $ciphertext = is_string($encryptedPass) ? base64_decode($encryptedPass, true) : false;
+                if ($ciphertext === false || $ciphertext === '') {
+                    throw new RuntimeException('Kredensial SMTP tidak dapat digunakan.');
+                }
+                $smtpPassAsli = Services::encrypter()->decrypt($ciphertext);
+                if (! is_string($smtpPassAsli) || $smtpPassAsli === '') {
+                    throw new RuntimeException('Kredensial SMTP tidak dapat digunakan.');
                 }
             }
 
             // Simpan hash dan password baru
+            self::$cache['email'] = null;
+            self::$cacheTime = time();
             self::$cache['config_hash'] = $currentHash;
             self::$cache['pass'] = $smtpPassAsli;
         }
@@ -79,31 +99,17 @@ class EmailLibrari
                 'newline'    => "\r\n",
             ];
 
-            // Konfigurasi PaperCut/Development
-            $paperCut = [
-                'protocol'   => 'smtp',
-                'SMTPHost'   => '127.0.0.1',
-                'SMTPUser'   => '',
-                'SMTPPass'   => '',
-                'SMTPPort'   => 25,
-                'SMTPCrypto' => '',
-                'mailType'   => 'html',
-                'charset'    => 'UTF-8',
-                'CRLF'       => "\r\n",
-                'newline'    => "\r\n",
-            ];
-            
-            // Pilihan konfigurasi (Switch berdasarkan Dev dan Prod)
-            // Untuk menentukan kapan menggunakan $config atau $paperCut di sini
-            $isDevelopment = env('CI_ENVIRONMENT') === 'development';
-
-            $email = Services::email($isDevelopment ? $paperCut : $config);
-            $email->setFrom(setting('App.smtpEmail') ?? '', setting('App.smtpNama') ?? '');
+            $email = Services::email($config, false);
 
             self::$cache['email'] = $email;
         }
 
-        return self::$cache['email'];
+        return self::$cache['email']->setFrom(setting('App.smtpEmail') ?? '', setting('App.smtpNama') ?? '');
+    }
+
+    protected function isDevelopment(): bool
+    {
+        return ENVIRONMENT === 'development';
     }
 
     /**
@@ -126,9 +132,10 @@ class EmailLibrari
         $pesanError = null;
         $result     = false;
 
-        $emailConfig = $this->configEmail();
+        $emailConfig = null;
 
         try {
+            $emailConfig = $this->configEmail();
             $emailConfig->setTo($email);
             $emailConfig->setSubject('[' . setting('App.siteNama') . '] ' . $judul);
             $emailConfig->setMessage($body);
@@ -150,18 +157,21 @@ class EmailLibrari
             if ($result) {
                 $status = 1; //'berhasil';
             } else {
-                $pesanError = $emailConfig->printDebugger(['headers']);
-                log_message('error', "Gagal mengirim email ke {$email}: {$pesanError}");
+                $pesanError = 'Transport email menolak pengiriman.';
             }
-        } catch (Exception $e) {
-            $pesanError = $e->getMessage();
-            log_message('critical', 'Kesalahan Kritis kirimEmail: ' . $pesanError);
+        } catch (Throwable) {
+            $pesanError = $emailConfig === null
+                ? 'Konfigurasi email tidak dapat digunakan.'
+                : 'Pengiriman email gagal.';
         } finally {
+            $emailConfig?->clear(true);
+            if ($pesanError !== null) {
+                log_message('error', $pesanError);
+            }
             $render = microtime(true) - $awalRender;
             $this->logEmail($admin, $tipe, $template, $email, $judul, $render, $status, $pesanError);
         }
 
-        $emailConfig->clear();
         return $result;
     }
 
