@@ -55,15 +55,15 @@
                     </div>
                 </form>
 
-                <?php if (setting('App.authMagicLink') === "true") : ?>
+                <?php if (setting('App.authMagicLink') === "true" && ($magicLinkRoute = route_to('magic-link')) !== false) : ?>
                     <div style="border-bottom: 1px solid rgba(0,0,0,.125);" class="my-3"></div>
                     <p class="mb-1">
-                    <a href="<?= url_to('magic-link') ?>" class="float-right">Login tanpa password</a>
+                    <a href="<?= esc(site_url($magicLinkRoute), 'attr') ?>" class="float-right">Login tanpa password</a>
                     </p>
                 <?php endif ?>
 
-                <?php if (setting('App.authRegistration') === "true") : ?>
-                    <a href="<?= url_to('register') ?>">Registrasi</a>
+                <?php if (setting('App.authRegistration') === "true" && ($registerRoute = route_to('register')) !== false) : ?>
+                    <a href="<?= esc(site_url($registerRoute), 'attr') ?>">Registrasi</a>
                 <?php endif ?>
             </div>
         </div>
