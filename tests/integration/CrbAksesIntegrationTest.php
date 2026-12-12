@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use Cirebonweb\Controllers\User\UserList;
 use Cirebonweb\Libraries\AuthAvailability;
+use Cirebonweb\Libraries\UserAccountAdministration;
 use CodeIgniter\Config\Factories;
 use CodeIgniter\Shield\Entities\User;
 use CodeIgniter\Shield\Models\UserModel;
@@ -312,6 +314,74 @@ final class CrbAksesIntegrationTest extends CIUnitTestCase
         } finally {
             $auth->allowRegistration = $previous;
         }
+    }
+
+    /** @dataProvider invalidOrdinaryAccountInputs */
+    public function testOrdinaryAccountRejectsInvalidInputBeforeWriting(string $action, array $input, int $status): void
+    {
+        // Use the published APP base rather than stubbing the JSON/AJAX contract.
+        if (! class_exists(\App\Controllers\BaseController::class, false)) {
+            $core = getenv('CRB_TEST_CORE') ?: dirname(__DIR__, 2);
+            require $core . '/src/Publish/Controllers/BaseController.php';
+        }
+
+        setting('AuthGroups.permissions', ['users.create' => 'Create', 'users.edit' => 'Edit']);
+        setting('AuthGroups.matrix', ['editor' => ['users.create', 'users.edit'], 'reader' => []]);
+        $actor = $this->actor();
+        $actor->addGroup('editor');
+        $this->sessionFor($actor);
+        $this->policy(['vendor.user-list' => ['editor']], [
+            'accessVersion' => 2,
+            'userAccountAdministration' => true,
+            'userGroupDelegation' => ['protected' => ['editor'], 'byActorGroup' => ['editor' => ['reader']]],
+        ]);
+        self::assertSame(['reader' => 'Reader'], (new UserAccountAdministration())->options(
+            crb_access_actor(), $action === 'simpan' ? 'users.create' : 'users.edit',
+        ));
+
+        $db = db_connect('tests');
+        $tables = config('Auth')->tables;
+        $snapshot = static fn (): array => array_map(
+            static fn (string $key): array => $db->table($tables[$key])->get()->getResultArray(),
+            ['users', 'identities', 'groups_users', 'permissions_users'],
+        );
+        $before = $snapshot();
+
+        $request = Services::incomingrequest(config('App'), false);
+        $request->setHeader('X-Requested-With', 'XMLHttpRequest');
+        $previousPost = $request->getPost();
+        // CI4 reuses validation services within this process, unlike separate HTTP requests.
+        Services::resetSingle('validation');
+        try {
+            $request->setGlobal('post', $input + ['username' => 'ordinary-user', 'email' => 'ordinary@example.test']);
+            $controller = new UserList();
+            $controller->initController($request, Services::response(null, false), Services::logger());
+            $response = $controller->{$action}();
+        } finally {
+            $request->setGlobal('post', $previousPost);
+            Services::resetSingle('validation');
+        }
+
+        self::assertSame($status, $response->getStatusCode());
+        $body = json_decode($response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        self::assertFalse($body['success']);
+        self::assertArrayNotHasKey('data', $body);
+        self::assertSame($before, $snapshot());
+    }
+
+    public static function invalidOrdinaryAccountInputs(): iterable
+    {
+        yield 'create with array instead of scalar' => ['simpan', ['email' => ['ordinary@example.test']], 400];
+        yield 'create requires password' => ['simpan', ['group' => ['reader']], 422];
+        yield 'create rejects different confirmation' => ['simpan', [
+            'group' => ['reader'], 'password' => 'fixture-password', 'password_confirm' => 'other-password',
+        ], 422];
+        $confirmed = ['password' => 'fixture-password', 'password_confirm' => 'fixture-password'];
+        yield 'edit rejects malformed target' => ['update', ['id' => '1x'] + $confirmed, 400];
+        yield 'edit cannot update groups' => ['update', ['id' => '2', 'group' => ['reader']] + $confirmed, 400];
+        yield 'edit rejects missing confirmation for a new password' => ['update', [
+            'id' => '2', 'password' => 'fixture-password',
+        ], 422];
     }
 
     public static function unusableSessions(): iterable
