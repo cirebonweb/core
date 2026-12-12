@@ -3,7 +3,7 @@
 Dokumen ini menjadi dokumentasi utama modul hak akses CORE, merangkum konsep
 final, keputusan, dan panduan penerapannya.
 
-Mode default memakai `accessVersion = 1` (atau properti absen). Mode v2 dipilih secara eksplisit; lihat [mode v2](#mode-v2).
+Template APP baru memakai `accessVersion = 2` dan Lihat global Owner di luar `vendor.*`. APP existing dengan versi 1 atau properti absen tetap legacy; lihat [mode v2](#mode-v2).
 
 ## 1. Prinsip dan tanggung jawab
 
@@ -367,11 +367,11 @@ tombol sinkronisasi. APP mendefinisikan group per modul pada
 
 ## Mode v2
 
-Perbarui policy, route, dan pemanggilan helper sebelum memilih v2. Mode ini memerlukan level eksplisit.
+Template baru memakai v2 dengan route bawaan berlevel eksplisit. Owner mendapat Lihat global selain modul teknis vendor.*; grant lokal teknis tetap berlaku. Programmer menggunakan grant teknis eksplisit, bukan bypass global bisnis. APP bebas menyesuaikan konfigurasi publish. APP existing harus memperbarui policy, route, dan helper sebelum memilih v2.
 
 ### Tingkat umum dan permission
 
-- Template tetap integer accessVersion=1; properti absen juga legacy. Legacy [] publik, session dan list group tetap semantik lama (level maksimal Lihat, bukan klasifikasi mutasi); sesi/grup terproteksi kini memeriksa kelayakan aktor. V2 hanya integer 2; nilai lain ditolak.
+- Template APP baru menetapkan integer accessVersion=2; APP existing dengan accessVersion=1 atau properti absen tetap legacy. Legacy [] publik, session dan list group tetap semantik lama (level maksimal Lihat, bukan klasifikasi mutasi); sesi/grup terproteksi kini memeriksa kelayakan aktor. V2 hanya integer 2; nilai lain ditolak.
 - V2: Tidak Akses=0, Lihat=1, Kelola=2 (mencakup Lihat); multi-group aditif ambil maksimum, tidak ada deny per group yang mengalahkan grant lain. Modul 'public' memberi Lihat anonim maupun login, 'session' memberi Lihat sesi layak, 'deny' absolut; list group nonkosong shorthand Kelola, map lihat/kelola eksplisit (key boleh absen), kelola lokal 'session' hanya bila eksplisit. Modul [] invalid; global [] tanpa grant.
 - global berisi daftar group, bukan session; globalExcept exact key atau prefix bertitik wildcard terminal (vendor.*), menghapus grant global saja, tidak grant lokal. Tidak membuka modul tidak terdaftar, deny atau route tidak terdaftar. Tidak ada bypass otomatis superadmin/developer. Validasi policy efektif seluruhnya sebelum evaluasi, termasuk group/key/level/bentuk/pola invalid, fail closed dengan diagnosis aman. Satu resolver CrbAksesResolver; jangan cache keputusan lintas user/sesi.
 - Shield AuthGroups/groups/matrix/permissions adalah registry efektif melalui Settings; User::inGroup()/can() native, jangan bangun matcher baru. APP mengelola source dan melindungi override Settings termasuk context. Title untuk label, key stabil untuk relasi/policy. Permission khusus dari group/direct tidak menaikkan level umum; level + permission + policy aktivitas/scope tetap harus terpenuhi. Kelola tidak berarti semua permission khusus.

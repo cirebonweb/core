@@ -9,23 +9,22 @@ class CrbAkses extends BaseConfig
     /**
      * Versi kebijakan hak akses.
      *
-     * 1 = akses berdasarkan sesi dan group (bawaan).
-     * 2 = akses bertingkat Lihat dan Kelola, dengan kebijakan v2 yang
-     *     dikonfigurasi secara eksplisit pada APP.
+     * 1 = akses legacy berdasarkan sesi dan group.
+     * 2 = akses bertingkat Lihat dan Kelola (template APP baru).
      * Nilai selain 1 dan 2 tidak didukung.
      */
-    public int $accessVersion = 1;
+    public int $accessVersion = 2;
 
     /**
      * Hak akses global untuk group Shield pada mode v2.
      *
      * [] berarti tidak ada tambahan hak akses global.
-     * Contoh: ['lihat' => ['admin'], 'kelola' => ['superadmin']].
+     * Owner mendapat Lihat global; APP dapat menyesuaikan grant ini.
      * Kelola mencakup Lihat. Hak global hanya berlaku pada modul terdaftar
      * yang tidak ditolak oleh kebijakan modul; pengecualian diatur pada globalExcept.
      * @var array{lihat?: list<string>, kelola?: list<string>}
      */
-    public array $global = [];
+    public array $global = ['lihat' => ['superadmin']];
 
     /**
      * Daftar modul yang dikecualikan dari hak akses global pada mode v2.
@@ -36,7 +35,7 @@ class CrbAkses extends BaseConfig
      * [] berarti tidak ada pengecualian.
      * @var list<string>
      */
-    public array $globalExcept = [];
+    public array $globalExcept = ['vendor.*'];
 
     /**
      * Kebijakan delegasi perubahan group pengguna melalui Daftar Pengguna pada mode v2.
@@ -96,17 +95,17 @@ class CrbAkses extends BaseConfig
     /**
      * Kebijakan akses per modul.
      *
-     * [] berarti publik; 'session' berarti semua user yang login; daftar group
-     * berarti hanya anggota group tersebut. Semua key modul route dan menu
-     * yang diperiksa harus memiliki entri pada daftar ini.
-     * 'home.dashboard' => [] → dapat diakses publik tanpa login
-     * 'home.dashboard' => ['admin', 'developer'] → hanya dapat diakses role admin dan developer
-     * 'home.dashboard' => 'session' → dapat diakses semua role dan wajib login
-     * @var array<string, list<string>|'session'>
+     * V2: 'public', 'session', 'deny', daftar group (Kelola), atau map
+     * ['lihat' => [...], 'kelola' => [...]]; Kelola mencakup Lihat.
+     * Gunakan ['kelola' => 'session'] untuk pengelolaan profil sendiri.
+     * Mode legacy tetap mendukung [] publik dan daftar group.
+     * Setiap key route/menu harus terdaftar. APP mengatur hak teknis secara
+     * eksplisit; grant Owner global tidak berlaku pada vendor.*.
+     * @var array<string, mixed>
      */
     public array $modules = [
         'home.dashboard'          => 'session',
-        'profil'                  => 'session',
+        'profil'                  => ['kelola' => 'session'],
         'dropdown'                => 'session',
         'vendor.user-list'        => ['superadmin', 'developer'],
         'vendor.user-login'       => ['superadmin', 'admin', 'developer'],

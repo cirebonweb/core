@@ -122,9 +122,7 @@ dan default registrasi melalui `app/Config/AuthGroups.php` standar Shield.
 Pastikan group yang dirujuk policy, fitur, atau seeder terdaftar sebelum digunakan;
 publisher CORE tidak membuat daftar group tersebut.
 
-Dalam mode akses default, `CrbAkses::$modules` menggunakan `[]` untuk publik, `'session'` untuk semua
-user yang login, atau daftar group untuk anggota minimal satu group tersebut.
-Tidak ada bypass global `superadmin`. Kebijakan filter dan visibilitas menu
+Template APP baru memakai `accessVersion = 2`, Lihat global Owner di luar `vendor.*`, dan akses teknis eksplisit per modul. `'public'` berarti Lihat publik, `'session'` Lihat sesi, daftar group Kelola, dan `'deny'` menolak seluruh akses. APP existing dapat mempertahankan konfigurasi dan route mode 1; `[]` publik hanya pada legacy. Tidak ada bypass otomatis pada resolver. Kebijakan filter dan visibilitas menu
 memakai key yang sama; menu APP serta override label/ikon CORE berada di
 `CrbMenu`, bukan sebagai mapping role→menu di database. Lihat
 [`modul-hak-akses.md`](src/Dokumen/modul-hak-akses.md).
@@ -163,9 +161,8 @@ route bawaan menunjuk namespace CORE. Untuk mengaktifkannya, **ganti**
 pendaftaran grup profil, jangan mendaftarkan grup duplikat:
 
 ```php
-$crb->profil()->routes($routes, [
+$crb->profil()->routesV2($routes, [
     'namespace' => 'App\\Controllers',
-    'filter'    => 'crbAkses:profil',
 ]);
 ```
 

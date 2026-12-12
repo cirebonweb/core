@@ -6,43 +6,80 @@ use CodeIgniter\Database\Seeder;
 use CodeIgniter\Shield\Entities\User;
 use Cirebonweb\Models\UserProfilModel;
 
+/** Akun contoh lokal; jalankan secara eksplisit, bukan provisioning production. */
 class UserSeeder extends Seeder
 {
     public function run()
     {
-        // Dapatkan provider user Shield (default UserModel)
+        if (PHP_SAPI !== 'cli' || ! in_array(ENVIRONMENT, ['development', 'testing'], true)) {
+            throw new \RuntimeException('Seeder akun contoh hanya untuk CLI development/testing.');
+        }
+
+        $password = env('seed.userPassword', '');
+        if (! is_string($password) || strlen($password) < 8) {
+            throw new \RuntimeException('Atur seed.userPassword pada konfigurasi lokal.');
+        }
+
+        $accounts = [
+            'superadmin' => 'superadmin@mail.com',
+            'admin' => 'admin@mail.com',
+            'developer' => 'developer@mail.com',
+            'user' => 'user@mail.com',
+        ];
+
+        $groups = setting('AuthGroups.groups');
+        foreach (array_keys($accounts) as $group) {
+            if (! isset($groups[$group])) {
+                throw new \RuntimeException('Group Shield belum terdaftar: ' . $group);
+            }
+        }
+
         $users = auth()->getProvider();
-        $userProfilModel = new UserProfilModel();
+        $profiles = new UserProfilModel($this->db);
+        if ($this->db !== db_connect() || ! $this->db->transBegin()) {
+            throw new \RuntimeException('Seeder memerlukan transaksi koneksi default.');
+        }
 
-        // 1. Membuat User Admin
-        $admin = new User([
-            'username' => 'admin satu',
-            'active'   => '1',
-            'email'    => 'admin@mail.com',
-            'password' => 'cirebon321',
-        ]);
+        $committed = false;
+        try {
+            foreach ($accounts as $group => $email) {
+                $existing = $users->findByCredentials(['email' => $email]);
+                if ($existing !== null) {
+                    if ($existing->getGroups() !== [$group] || ! $profiles->where('user_id', $existing->id)->first()) {
+                        throw new \RuntimeException('Akun contoh sudah ada dengan group/profil berbeda: ' . $email);
+                    }
+                    continue; // Jangan ubah password atau grant akun existing.
+                }
 
-        $users->save($admin);
-        $adminId = $users->getInsertID();
+                if (! $users->save(new User([
+                    'username' => $group,
+                    'active'   => 1,
+                    'email'    => $email,
+                    'password' => $password,
+                ]))) {
+                    throw new \RuntimeException('Gagal membuat akun contoh: ' . $email);
+                }
 
-        $adminUser = $users->findById($adminId);
-        $adminUser->addGroup('superadmin');
-        $userProfilModel->insert(['user_id' => $adminId]);
+                $id = $users->getInsertID();
+                $user = $users->findById($id);
+                if ($user === null) {
+                    throw new \RuntimeException('Akun contoh tidak ditemukan setelah insert.');
+                }
+                $user->syncGroups($group);
+                $saved = $users->findById($id);
+                if ($saved === null || $saved->getGroups() !== [$group] || ! $profiles->insert(['user_id' => $id])) {
+                    throw new \RuntimeException('Gagal menyimpan group/profil akun contoh.');
+                }
+            }
 
-        // 2. Membuat User Regular
-        $user = new User([
-            'username' => 'user satu',
-            'active'   => '1',
-            'email'    => 'user@mail.com',
-            'password' => 'cirebon321',
-        ]);
-
-        $users->save($user);
-        $userId = $users->getInsertID();
-
-        $regularUser = $users->findById($userId);
-        $regularUser->addGroup('user');
-        $userProfilModel->insert(['user_id' => $userId]);
+            if (! $this->db->transStatus() || ! $this->db->transCommit()) {
+                throw new \RuntimeException('Transaksi seeder gagal.');
+            }
+            $committed = true;
+        } finally {
+            if (! $committed) {
+                $this->db->transRollback();
+            }
+        }
     }
 }
-// php spark db:seed 'Cirebonweb\Database\Seeds\UserSeeder'

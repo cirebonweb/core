@@ -1,6 +1,6 @@
 # Konfigurasi dan sinkronisasi hak akses
 
-Template memakai mode default. Untuk APP yang sudah dikustomisasi gunakan `php spark
+Template APP baru memakai v2 dengan Lihat global Owner di luar vendor.* dan grant teknis eksplisit. Untuk APP yang sudah dikustomisasi gunakan `php spark
 cirebonweb:publish --config --views --dry-run` dan gabungkan perubahan manual;
 jangan gunakan `--force` pada konfigurasi APP. Matikan auto-route dan pagecache
 untuk route privat; jangan cache respons login atau session lewat proxy. CSRF
@@ -11,7 +11,7 @@ Pastikan tabel sesi DatabaseHandler telah dimigrasi, gunakan cookie Secure di
 HTTPS, dan uji pergantian ID sesi. Registrasi dan remember-me template default
 mati; audit juga setting APP efektif yang dapat menimpa default tersebut.
 
-Untuk memilih mode v2, set integer `accessVersion = 2`; definisikan
+Untuk migrasi APP existing ke mode v2, set integer `accessVersion = 2`; definisikan
 policy modul di APP dan panggil `routesV2()` hanya untuk grup yang telah
 ditinjau. `crbAkses:modul,lihat` mengizinkan public read hanya jika policy
 memberikannya; `session` dan `api` mewajibkan actor yang valid. Permission

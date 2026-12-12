@@ -83,10 +83,7 @@ php spark cirebonweb:publish --all --force
   kebutuhan APP. Pastikan group yang digunakan policy, fitur User List, dan
   seeder sudah terdaftar; publish CORE tidak membuat daftar group tersebut.
 * Tinjau `app/Config/CrbAkses.php` dan `app/Config/CrbMenu.php`. Nilai kebijakan
-  `[]` berarti publik, `'session'` berarti semua user yang login, dan daftar
-  group mengizinkan anggota minimal satu group tersebut. `superadmin` tidak
-  memperoleh bypass otomatis. Lindungi juga seluruh endpoint APP nonpublik,
-  termasuk AJAX/API, dengan filter yang sesuai.
+  template APP baru memakai v2: `'public'`, `'session'`, `'deny'`, daftar group Kelola atau map Lihat/Kelola. Owner (`superadmin`) mendapat Lihat global selain `vendor.*`; akses teknis Owner/Programmer diatur eksplisit per modul. APP dapat mengubah kebijakan ini. APP existing tetap memakai konfigurasi dan route sendiri. Lindungi endpoint nonpublik dengan filter berlevel eksplisit.
 
 5. Jalankan migrasi database
 * Pastikan lingkungan APP sudah memiliki pengaturan database yang valid sebelum migrasi
@@ -108,8 +105,7 @@ php spark db:seed 'Cirebonweb\Database\Seeds\SettingsSeeder'
 ```bash
 php spark db:seed 'Cirebonweb\Database\Seeds\UserSeeder'
 ```
-* `UserSeeder` membuat akun contoh. Tinjau seeder dan ubah atau hapus
-  kredensial contoh sebelum menggunakannya di production.
+* Sebelum menjalankan `UserSeeder`, set `seed.userPassword` pada `.env` lokal (jangan commit). Seeder membuat empat akun contoh sesuai group `superadmin`, `admin`, `developer`, dan `user` dengan email `<group>@mail.com`. Hanya CLI development/testing; tidak mengubah password atau group akun existing. Jangan gunakan akun/kredensial contoh pada sistem operasional.
 
 7. Jalankan proyek
 ```bash
