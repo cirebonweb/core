@@ -4,6 +4,9 @@ $legacy = crb_access_version() === 1;
 $canModifyUsers = $legacy && \Cirebonweb\Libraries\UserAudit::allowsUncoveredWriter()
     && crb_access_action('vendor.user-list', 'kelola');
 $canOpenUserForm = $legacy ? $canModifyUsers : crb_access_action('vendor.user-list', 'kelola', 'users.edit');
+$accountCreateOptions = $accountCreateOptions ?? [];
+$canCreateAccounts = $accountCreateOptions !== [];
+$canEditAccounts = $canEditAccounts ?? false;
 ?>
 
 <?= $this->section('css') ?>
@@ -204,6 +207,50 @@ $canOpenUserForm = $legacy ? $canModifyUsers : crb_access_action('vendor.user-li
     </div>
 </div>
 <?php endif; ?>
+<?php if ($canCreateAccounts || $canEditAccounts): ?>
+<div id="account-modal" class="modal fade" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Akun pengguna</h5></div>
+            <form id="account-form">
+                <div class="modal-body">
+                    <input type="hidden" name="id">
+                    <div class="form-group">
+                        <label for="account-username">Nama pengguna</label>
+                        <input id="account-username" name="username" class="form-control" minlength="3" maxlength="30" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="account-email">Email</label>
+                        <input id="account-email" type="email" name="email" class="form-control" maxlength="254" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="account-password">Password baru</label>
+                        <input id="account-password" type="password" name="password" class="form-control" minlength="8" autocomplete="new-password">
+                        <small class="text-muted">Kosongkan saat mengubah akun jika password tidak perlu diganti.</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="account-password-confirm">Konfirmasi password</label>
+                        <input id="account-password-confirm" type="password" name="password_confirm" class="form-control" minlength="8" autocomplete="new-password">
+                    </div>
+                    <div class="form-group" id="account-group-field">
+                        <label for="account-group">Grup</label>
+                        <select id="account-group" name="group[]" class="form-control" required>
+                            <?php foreach ($accountCreateOptions as $key => $label): ?>
+                                <option value="<?= esc($key) ?>"><?= esc($label) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <p class="text-muted small">Perubahan akun atau status mencabut sesi login dan token remember milik pengguna tersebut.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
 <?= $this->endSection() ?>
 
 <?= $this->section('js') ?>
@@ -213,6 +260,8 @@ $canOpenUserForm = $legacy ? $canModifyUsers : crb_access_action('vendor.user-li
 <script>
     document.addEventListener('DOMContentLoaded', function() {
         const canModifyUsers = <?= json_encode($canModifyUsers) ?>;
+        const canCreateAccounts = <?= json_encode($canCreateAccounts) ?>;
+        const canEditAccounts = <?= json_encode($canEditAccounts) ?>;
         <?= file_get_contents(__DIR__ . '/user_list.js') ?>
     });
 </script>

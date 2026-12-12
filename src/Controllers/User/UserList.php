@@ -12,6 +12,7 @@ use Cirebonweb\Libraries\AuthSesiLibrari;
 use Cirebonweb\Libraries\UserGroupDelegation;
 use Cirebonweb\Libraries\UserGrantTransaction;
 use Cirebonweb\Libraries\UserAudit;
+use Cirebonweb\Libraries\UserAccountAdministration;
 
 class UserList extends BaseController
 {
@@ -194,6 +195,8 @@ class UserList extends BaseController
             'groupOptions'      => $legacy ? $this->grupYangBolehDitetapkan() : [],
             'groupOptionLabels' => $legacy ? $this->opsiGrupYangBolehDitetapkan() : [],
             'canManageGroup'    => $legacy && $this->dapatKelolaGrup(),
+            'accountCreateOptions' => $legacy ? [] : (new UserAccountAdministration())->options(crb_access_actor(), 'users.create'),
+            'canEditAccounts' => ! $legacy && (new UserAccountAdministration())->options(crb_access_actor(), 'users.edit') !== [],
         ]);
     }
 
@@ -276,7 +279,13 @@ class UserList extends BaseController
         $legacyWrite = $legacy && UserAudit::allowsUncoveredWriter();
         $id = (int) $row->id;
 
-        $statusControl = $legacyWrite && (int) auth()->id() !== $id
+        $accountAdmin = new UserAccountAdministration();
+        $accountActor = ! $legacy && UserAccountAdministration::enabled() ? crb_access_actor() : null;
+        $accountTarget = $accountActor !== null && $accountAdmin->options($accountActor, 'users.edit') !== []
+            ? auth()->getProvider()->findById($id) : null;
+        $canEditAccount = $accountAdmin->targetAllowed($accountActor, $accountTarget);
+        $canChangeStatus = $accountAdmin->targetAllowed($accountActor, $accountTarget, true);
+        $statusControl = ($legacyWrite && (int) auth()->id() !== $id) || $canChangeStatus
             ? ' onchange="updateStatus(this, ' . $id . ')"' : ' disabled';
         $statusDropdown = '<select aria-label="Status akun" class="form-select form-select-sm"' . $statusControl . '>';
         $statusDropdown .= '<option value="1"' . ($row->active ? ' selected' : '') . '>Aktif</option>';
@@ -292,6 +301,9 @@ class UserList extends BaseController
             if ($target !== null && $this->delegatedOptions($target) !== []) {
                 $aksi .= '<button type="button" class="btn btn-sm btn-dark" onclick="simpan(' . $id . ')">Ubah grup</button>';
             }
+        }
+        if ($canEditAccount) {
+            $aksi .= '<button type="button" class="btn btn-sm btn-dark" onclick="adminAccount(' . $id . ')">Edit akun</button>';
         }
         if ($legacy || (aksesModul('profil', 'lihat') && ((int) auth()->id() === $id || aksesModul('profil.lintas', 'lihat')))) {
             $aksi .= '<a href="' . base_url('profil/?id=') . urlencode($idUser) . '" class="btn btn-sm btn-success" role="button">profil</a>';
@@ -321,6 +333,9 @@ class UserList extends BaseController
 
     public function simpan()
     {
+        if (crb_access_version() === 2) {
+            return $this->saveAccountV2(true);
+        }
         if (! UserAudit::allowsUncoveredWriter() || crb_access_version() !== 1) {
             return $this->json(false, 'Forbidden', null, 403);
         }
@@ -412,6 +427,9 @@ class UserList extends BaseController
 
     public function update()
     {
+        if (crb_access_version() === 2) {
+            return $this->saveAccountV2(false);
+        }
         if (! UserAudit::allowsUncoveredWriter() || crb_access_version() !== 1) {
             return $this->json(false, 'Forbidden', null, 403);
         }
@@ -617,6 +635,9 @@ class UserList extends BaseController
 
     public function updateStatus()
     {
+        if (crb_access_version() === 2) {
+            return $this->changeStatusV2();
+        }
         if (! UserAudit::allowsUncoveredWriter() || crb_access_version() !== 1) {
             return $this->json(false, 'Forbidden', null, 403);
         }
@@ -662,6 +683,99 @@ class UserList extends BaseController
         }
 
         return $this->response->setJSON(['success' => false, 'messages' => lang("App.update-error")]);
+    }
+
+    public function getAkun(): \CodeIgniter\HTTP\ResponseInterface
+    {
+        if (($res = $this->ajax()) !== null) return $res;
+        $id = filter_var($this->request->getPost('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $target = $id === false ? null : auth()->getProvider()->findById($id);
+        if (! (new UserAccountAdministration())->targetAllowed(crb_access_actor(), $target)) {
+            return $this->json(false, 'Forbidden', null, 403);
+        }
+        return $this->json(true, null, ['id' => (int) $target->id, 'username' => $target->username, 'email' => $target->email]);
+    }
+
+    private function saveAccountV2(bool $create): \CodeIgniter\HTTP\ResponseInterface
+    {
+        if (($res = $this->ajax()) !== null) return $res;
+        $actor = crb_access_actor();
+        $admin = new UserAccountAdministration();
+        if ($admin->options($actor, $create ? 'users.create' : 'users.edit') === []) {
+            return $this->json(false, 'Forbidden', null, 403);
+        }
+        $data = $this->request->getPost(['username', 'email', 'password', 'password_confirm']);
+        foreach ($data as $value) {
+            if ($value !== null && ! is_string($value)) {
+                return $this->json(false, 'Data akun tidak valid.', null, 400);
+            }
+        }
+        $rules = [
+            'username' => 'required|min_length[3]|max_length[30]',
+            'email' => 'required|valid_email|max_length[254]',
+            'password' => ($create ? 'required' : 'permit_empty') . '|min_length[8]|max_byte[72]',
+        ];
+        $password = $data['password'] ?? '';
+        if (! $this->validateData($data, $rules) || ($password !== '' && $password !== ($data['password_confirm'] ?? null))) {
+            return $this->json(false, 'Data akun atau konfirmasi password tidak valid.', null, 422);
+        }
+        unset($data['password_confirm']);
+        if ($password === '') unset($data['password']);
+        try {
+            if ($create) {
+                $groups = $this->request->getPost('group');
+                if (! is_array($groups)) return $this->json(false, 'Grup wajib dipilih.', null, 400);
+                $id = $admin->create((int) $actor->id, $data, $groups);
+            } else {
+                $id = filter_var($this->request->getPost('id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+                if ($id === false || $this->request->getPost('group') !== null) {
+                    return $this->json(false, 'Data akun tidak valid. Ubah grup melalui aksi terpisah.', null, 400);
+                }
+                $admin->change((int) $actor->id, $id, $data);
+            }
+        } catch (\DomainException) {
+            return $this->json(false, 'Forbidden', null, 403);
+        } catch (\CodeIgniter\Shield\Exceptions\ValidationException) {
+            return $this->json(false, 'Data akun tidak dapat disimpan. Periksa nilai dan keunikan akun.', null, 422);
+        } catch (\Throwable $error) {
+            log_message('error', 'User List: account transaction failed ({type}:{line}).', ['type' => $error::class, 'line' => $error->getLine()]);
+            return $this->json(false, 'Transaksi akun gagal.', null, 500);
+        }
+        return $this->accountSaved($id);
+    }
+
+    private function changeStatusV2(): \CodeIgniter\HTTP\ResponseInterface
+    {
+        if (($res = $this->ajax()) !== null) return $res;
+        $id = filter_var($this->request->getPost('iduser'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $active = $this->request->getPost('active');
+        $actor = crb_access_actor();
+        if ($id === false || ! in_array($active, ['0', '1'], true)) {
+            return $this->json(false, 'Status akun tidak valid.', null, 400);
+        }
+        $admin = new UserAccountAdministration();
+        if ($admin->options($actor, 'users.edit') === []) {
+            return $this->json(false, 'Forbidden', null, 403);
+        }
+        try {
+            $admin->change((int) $actor->id, $id, [], $active === '1');
+        } catch (\DomainException) {
+            return $this->json(false, 'Forbidden', null, 403);
+        } catch (\Throwable $error) {
+            log_message('error', 'User List: status transaction failed ({type}:{line}).', ['type' => $error::class, 'line' => $error->getLine()]);
+            return $this->json(false, 'Transaksi status gagal.', null, 500);
+        }
+        return $this->accountSaved($id);
+    }
+
+    private function accountSaved(int $id): \CodeIgniter\HTTP\ResponseInterface
+    {
+        try {
+            cache()->delete('statistik_user_list');
+        } catch (\Throwable) {
+            log_message('error', 'User List: cache invalidation failed after account commit.');
+        }
+        return $this->json(true, lang('App.update-success'), ['id' => $id]);
     }
 
     public function hapus()

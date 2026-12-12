@@ -47,7 +47,13 @@ class CrbAkses extends BaseConfig
      * permission users.edit, serta harus memenuhi pembatasan pelaku dan target.
      * @var array{protected?: list<string>, byActorGroup?: array<string, list<string>>}
      */
-    public array $userGroupDelegation = [];
+    public array $userGroupDelegation = [
+        'protected' => ['superadmin', 'admin', 'developer', 'beta'],
+        'byActorGroup' => ['superadmin' => ['user'], 'developer' => ['user']],
+    ];
+
+    /** Administrasi akun biasa sesuai delegasi; hanya saat audit/epoch tidak aktif. */
+    public bool $userAccountAdministration = true;
 
     /**
      * Mengaktifkan pencatatan audit perubahan pengguna dan profil yang didukung pada mode v2.

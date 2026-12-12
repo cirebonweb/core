@@ -123,6 +123,7 @@ class CrbRoutes
             ['post', $u . '/tabel', 'User\UserList::tabel'],
             ['get', $u . '/tabel', 'User\UserList::tabel'],
             ['post', $u . '/get-id', 'User\UserList::getId'],
+            ['post', $u . '/get-akun', 'User\UserList::getAkun'],
             ['post', $u . '/simpan', 'User\UserList::simpan'],
             ['post', $u . '/update', 'User\UserList::update'],
             ['post', $u . '/update-grup', 'User\UserList::updateGrup'],
@@ -234,7 +235,9 @@ class CrbRoutes
     {
         $hasil = [];
         foreach ($this->routes as [$method, $path, $handler]) {
-            $hasil[] = ['method' => $method, 'path' => $path, 'handler' => $handler];
+            if ($handler !== 'User\UserList::getAkun') {
+                $hasil[] = ['method' => $method, 'path' => $path, 'handler' => $handler];
+            }
         }
 
         return $hasil;
@@ -249,7 +252,9 @@ class CrbRoutes
 
         $routes->group('', $options, function ($routes) {
             foreach ($this->routes as $route) {
-                $routes->{$route[0]}($route[1], $route[2]);
+                if ($route[2] !== 'User\UserList::getAkun') {
+                    $routes->{$route[0]}($route[1], $route[2]);
+                }
             }
         });
     }
@@ -273,8 +278,9 @@ class CrbRoutes
                 'logEmail' => 'vendor.log-email,lihat,api',
             ],
             'userList' => ['index' => 'vendor.user-list,lihat,session', 'tabel' => 'vendor.user-list,lihat,api',
-                'getId' => 'vendor.user-list,kelola,api,users.edit', 'simpan' => null, 'update' => null,
-                'updateGrup' => 'vendor.user-list,kelola,api,users.edit', 'updateStatus' => null],
+                'getId' => 'vendor.user-list,kelola,api,users.edit', 'getAkun' => 'vendor.user-list,kelola,api,users.edit',
+                'simpan' => 'vendor.user-list,kelola,api,users.create', 'update' => 'vendor.user-list,kelola,api,users.edit',
+                'updateGrup' => 'vendor.user-list,kelola,api,users.edit', 'updateStatus' => 'vendor.user-list,kelola,api,users.edit'],
             'userLogin' => ['index' => 'vendor.user-login,lihat,session', 'tabel' => 'vendor.user-login,lihat,api',
                 'hapus' => 'vendor.user-login,kelola,api', 'reset' => 'vendor.user-login,kelola,api',
                 'refresh' => 'vendor.user-login,kelola,api'],
@@ -308,6 +314,10 @@ class CrbRoutes
                 throw new \LogicException('Endpoint CORE belum diklasifikasikan untuk v2.');
             }
             if ($policy[$method] !== null) {
+                if ($this->group === 'userList' && in_array($method, ['getAkun', 'simpan', 'update', 'updateStatus'], true)
+                    && ! \Cirebonweb\Libraries\UserAccountAdministration::enabled()) {
+                    continue;
+                }
                 if ($this->group === 'profil' && in_array($method, ['updateAkun', 'updateInfo', 'updateFoto'], true)
                     && ! \Cirebonweb\Libraries\UserAudit::allowsUncoveredWriter()) {
                     $covered = match ($method) {

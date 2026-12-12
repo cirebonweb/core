@@ -23,6 +23,8 @@ group akun istimewa/administrator) serta `byActorGroup` (map group actor ke
 daftar group biasa). Kelola dan `users.edit` tetap wajib. Group yang memberi
 permission Shield atau grant modul CORE tidak dapat didelegasikan. APP wajib
 mengecualikan pula group yang mengontrol resource APP di luar CrbAkses.
+
+Template baru mengaktifkan `userAccountAdministration` dengan delegasi group `user` kepada `superadmin` dan `developer`. APP existing dapat mengaktifkannya secara eksplisit setelah menyesuaikan policy delegasi. Fitur tambah/edit/status akun biasa memakai Kelola + permission Shield, native models, transaksi MySQLi/InnoDB dan storage sesi database CORE; tidak tersedia saat audit/epoch aktif. Lihat kontrak User List pada [modul hak akses](modul-hak-akses.md).
 Perubahan konfigurasi Shield melalui Settings (termasuk context) harus dibatasi
 ke operator tepercaya. Mekanisme transaksi ini untuk MySQLi/InnoDB dengan
 koneksi default bersama. Writer eksternal harus mengikuti disiplin locking

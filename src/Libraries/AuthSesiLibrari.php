@@ -26,7 +26,13 @@ class AuthSesiLibrari
         $this->cabutSesi($userId, null, $simpanStatus);
     }
 
-    private function cabutSesi(int $userId, ?string $kecuali, ?callable $simpanStatus = null): void
+    /** V2 account writer: lock actor and target before the callback and revoke sessions atomically. */
+    public function logoutGlobalForAccountAdministration(int $actorId, int $userId, callable $simpanStatus): void
+    {
+        $this->cabutSesi($userId, null, $simpanStatus, $actorId);
+    }
+
+    private function cabutSesi(int $userId, ?string $kecuali, ?callable $simpanStatus = null, ?int $actorId = null): void
     {
         $db = db_connect();
         $config = config('Session');
@@ -46,6 +52,22 @@ class AuthSesiLibrari
                     [$db->prefixTable($table)]);
                 if ($info === false || strtolower($info->getRowArray()['ENGINE'] ?? '') !== 'innodb') {
                     throw new RuntimeException('Pencabutan sesi memerlukan tabel InnoDB.');
+                }
+            }
+
+            // V2 account administration locks both users before reading either account.
+            if ($actorId !== null) {
+                if ($actorId < 1 || $actorId === $userId || $simpanStatus === null) {
+                    throw new RuntimeException('Invalid account administration context.');
+                }
+                $table = $db->protectIdentifiers($users->table, true);
+                $ids = [$actorId, $userId];
+                sort($ids, SORT_NUMERIC);
+                foreach ($ids as $id) {
+                    $row = $db->query("SELECT id FROM {$table} WHERE id = ? FOR UPDATE", [$id]);
+                    if ($row === false || $row->getNumRows() !== 1) {
+                        throw new RuntimeException('Account lock failed.');
+                    }
                 }
             }
 

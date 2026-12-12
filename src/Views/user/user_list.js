@@ -251,7 +251,7 @@ function cekpwd() {
 }
 
 function updateStatus(select, iduser) {
-    if (!canModifyUsers) return;
+    if (!canModifyUsers && !canEditAccounts) return;
     const active = select.value;
     CirebonwebForm.Fetch(CrbMenu.url("vendor.user-list", "update-status"), { iduser: iduser, active: active }, "POST", {})
         .done(function (res) {
@@ -263,6 +263,79 @@ function updateStatus(select, iduser) {
             $tabelData.DataTable().ajax.reload(null, false);
         });
 }
+
+
+const $accountModal = $('#account-modal');
+const $accountForm = $('#account-form');
+let accountRequest = 0;
+let accountSaving = false;
+
+window.adminAccount = adminAccount;
+function adminAccount(id) {
+    const editing = id > 0;
+    if (!$accountForm.length || accountSaving || (editing ? !canEditAccounts : !canCreateAccounts)) return;
+    const request = ++accountRequest;
+    $accountForm[0].reset();
+    $accountForm.find('[name=id]').val(editing ? id : '');
+    $accountForm.find('[name=password], [name=password_confirm]').prop('required', !editing);
+    $accountForm.find('#account-group-field').toggle(!editing);
+    $accountForm.find('#account-group').prop('disabled', editing);
+    $accountModal.find('.modal-title').text(editing ? 'Edit akun' : 'Tambah akun');
+    if (!editing) {
+        $accountModal.modal('show');
+        return;
+    }
+    CirebonwebForm.Fetch(CrbMenu.url('vendor.user-list', 'get-akun'), { id }, 'POST', {})
+        .done(response => {
+            if (request !== accountRequest || !response.success) return;
+            $accountForm.find('[name=username]').val(response.data.username);
+            $accountForm.find('[name=email]').val(response.data.email);
+            $accountModal.modal('show');
+        });
+}
+
+$accountForm.on('submit', function (event) {
+    event.preventDefault();
+    if (accountSaving || !this.reportValidity()) return;
+    const editing = Number($accountForm.find('[name=id]').val()) > 0;
+    if (editing ? !canEditAccounts : !canCreateAccounts) return;
+    const password = $accountForm.find('[name=password]').val();
+    if (password !== $accountForm.find('[name=password_confirm]').val()) {
+        $accountForm.find('[name=password_confirm]')[0].setCustomValidity('Konfirmasi password tidak sesuai.');
+        this.reportValidity();
+        return;
+    }
+    accountSaving = true;
+    const $submit = $accountForm.find('[type=submit]').prop('disabled', true);
+    CirebonwebForm.Fetch(CrbMenu.url('vendor.user-list', editing ? 'update' : 'simpan'), $accountForm.serializeArray(), 'POST', {})
+        .done(response => {
+            if (!response.success) return;
+            accountSaving = false;
+            $accountModal.modal('hide');
+            $tabelData.DataTable().ajax.reload(null, false);
+            $statContainer.CirebonwebStat('refresh');
+        })
+        .fail(xhr => {
+            if (xhr.status === 403) {
+                accountSaving = false;
+                $accountModal.modal('hide');
+                $tabelData.DataTable().ajax.reload(null, false);
+            }
+        })
+        .always(() => {
+            accountSaving = false;
+            $submit.prop('disabled', false);
+        });
+});
+$accountForm.find('[name=password], [name=password_confirm]').on('input', function () {
+    $accountForm.find('[name=password_confirm]')[0].setCustomValidity('');
+});
+$accountModal.on('hide.bs.modal', event => { if (accountSaving) event.preventDefault(); })
+    .on('hidden.bs.modal', () => {
+        ++accountRequest;
+        $accountForm[0].reset();
+        $accountForm.find('[name=password_confirm]')[0].setCustomValidity('');
+    });
 
 $(function () {
     $statContainer.CirebonwebStat({ endpoint: Lokasi.vendor() + "statistik/user-list" }),
@@ -281,6 +354,7 @@ $(function () {
             dom: "Blfrtip",
             buttons: [
                 ...(canModifyUsers ? [{ text: 'Add', action: () => simpan() }] : []),
+                ...(canCreateAccounts ? [{ text: 'Tambah akun', action: () => adminAccount() }] : []),
                 { extend: "excelHtml5", exportOptions: { columns: ":not(.no-export)" } },
                 {
                     text: "Reload",

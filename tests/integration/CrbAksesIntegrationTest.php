@@ -182,6 +182,46 @@ final class CrbAksesIntegrationTest extends CIUnitTestCase
         self::assertSame(0, tingkatAkses('restricted'));
     }
 
+    public function testV2AccountAdministrationRespectsDelegationPermissionAndAudit(): void
+    {
+        setting('AuthGroups.groups', ['owner' => ['title' => 'Owner'], 'reader' => ['title' => 'Reader'], 'operator' => ['title' => 'Operator']]);
+        setting('AuthGroups.permissions', ['users.create' => 'Create', 'users.edit' => 'Edit']);
+        setting('AuthGroups.matrix', ['owner' => ['users.create', 'users.edit'], 'reader' => [], 'operator' => []]);
+        $owner = $this->actor();
+        $owner->addGroup('owner');
+        $provider = model(UserModel::class);
+        $id = $provider->insert(new User(['username' => 'ordinary-user', 'active' => true]));
+        $reader = $provider->findById($id);
+        $reader->addGroup('reader');
+        $admin = new \Cirebonweb\Libraries\UserAccountAdministration();
+        $modules = ['vendor.user-list' => ['owner']];
+        $extra = ['accessVersion' => 2, 'userAccountAdministration' => true,
+            'userGroupDelegation' => ['protected' => ['owner', 'operator'], 'byActorGroup' => ['owner' => ['reader']]]];
+
+        $this->policy($modules, $extra);
+        self::assertSame(['reader' => 'Reader'], $admin->options($owner, 'users.create'));
+        self::assertTrue($admin->targetAllowed($owner, $reader));
+        self::assertFalse($admin->targetAllowed($owner, $owner));
+        self::assertFalse($admin->targetAllowed($reader, $owner));
+        $reader->addPermission('users.edit');
+        self::assertFalse($admin->targetAllowed($owner, $reader));
+        $reader->removePermission('users.edit');
+        $reader->syncGroups('operator');
+        self::assertFalse($admin->targetAllowed($owner, $reader));
+        $reader->syncGroups('reader');
+        $provider->update($id, ['status' => 'banned', 'active' => false]);
+        $disabled = $provider->findById($id);
+        self::assertFalse($admin->targetAllowed($owner, $disabled));
+        self::assertTrue($admin->targetAllowed($owner, $disabled, true));
+
+        $this->policy(['vendor.user-list' => ['lihat' => ['owner']]], $extra);
+        self::assertSame([], $admin->options($owner, 'users.create'));
+        $this->policy($modules, ['userAccountAdministration' => false] + $extra);
+        self::assertSame([], $admin->options($owner, 'users.create'));
+        $this->policy($modules, ['userAuditEnabled' => true] + $extra);
+        self::assertSame([], $admin->options($owner, 'users.create'));
+    }
+
     public static function unusableSessions(): iterable
     {
         yield 'pending' => [true, null, true];
