@@ -166,14 +166,8 @@ Gejalanya kalau lupa: `Call to undefined function versi()` → HTTP 500 di **sem
 Seeder CORE berada di `src/Database/Seeds/`, bukan di sumber daya publish.
 Jalankan secara eksplisit menggunakan nama kelas penuh bila APP membutuhkannya.
 
-Isinya:
-- `SettingsSeeder` → mengisi tabel `settings` (nama situs, SMTP, logo, sosial).
-- `UserSeeder` → **membuat** user login contoh `admin@mail.com` / `cirebon321`
-  (group `superadmin`) dan `user@mail.com` / `cirebon321` (group `user`), serta
-  baris `user_profil` untuk keduanya.
-
-`UserSeeder` membuat akun contoh dengan kredensial tetap; tinjau dan ubah atau
-hapus data tersebut sebelum menjalankan seeder di lingkungan produksi.
+- `SettingsSeeder` mengisi konfigurasi dasar situs pada tabel `settings`.
+- `UserSeeder` membuat empat akun contoh sesuai group `superadmin`, `admin`, `developer`, dan `user`, beserta profilnya. Atur `seed.userPassword` pada konfigurasi lokal (minimal delapan karakter). Seeder hanya dapat dijalankan melalui CLI development/testing; akun yang sudah sesuai tidak direset.
 
 > Lokasi migrasi dan seeder serta cara pemanggilannya dicatat pada
 > [`src/Dokumen/Konsep.md`](src/Dokumen/Konsep.md) bagian Publikasi dan Database.

@@ -72,6 +72,14 @@ diperlukan tanpa `--force`, lalu gabungkan perubahan yang dilewati secara
 manual. Tidak perlu menjalankan `--all`, `--force`, dan `--all --force`
 sebagai tiga perintah terpisah.
 
+## Memperbarui APP yang menggunakan CORE
+
+Periksa bagian **File Publish yang diperbarui** pada deskripsi rilis CORE. File di `src/Publish/Config`, `Controllers` dan `Views` dipetakan ke `app/`, sedangkan `Public` dan `Writable` dipetakan ke direktori APP terkait. Pembaruan Composer tidak menimpa salinan tersebut secara otomatis.
+
+Tinjau `php spark cirebonweb:publish --all --dry-run`, kemudian salin atau gabungkan hanya file yang diperlukan. Pertahankan konfigurasi dan override APP yang sah. Gunakan `--force` hanya pada sumber daya yang memang boleh ditimpa.
+
+Pada autentikasi, setelan Registrasi dan Login Tanpa Sandi pada Pengaturan Umum mengikuti kebijakan APP/Shield. `Auth.allowRegistration` dan `Auth.allowMagicLinkLogins` menentukan batas fitur yang diizinkan; setelan situs dapat membuka atau menutup fitur dalam batas tersebut. Gunakan registrasi route CORE sesuai template `src/Publish/Config/Routes.php` dan group default registrasi yang tidak memiliki hak istimewa. Fitur yang tidak diizinkan oleh kebijakan tidak tersedia pada Pengaturan Umum.
+
 ## 🚀 Publish Konfigurasi
 ```bash
 php spark cirebonweb:publish --config
