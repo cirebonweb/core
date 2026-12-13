@@ -78,6 +78,8 @@ Periksa bagian **File Publish yang diperbarui** pada deskripsi rilis CORE. Pada 
 
 Setiap pembaruan paket APP diikuti sinkronisasi Publish dalam pekerjaan yang sama: tinjau `php spark cirebonweb:publish --all --dry-run`, salin aset CORE yang tidak dikustomisasi dan gabungkan perubahan yang diperlukan pada override APP. Periksa kesesuaian file tujuan terhadap sumber versi terpasang, termasuk aset JS/CSS dan konfigurasi, serta validasi minimum fungsi terdampak. Dry-run saja tidak menyinkronkan file. Pertahankan konfigurasi dan override APP yang sah. Gunakan `--force` hanya pada sumber daya yang memang boleh ditimpa.
 
+`CrbCache` dan `CrbCrud` adalah konfigurasi vendor, bukan file Publish. APP tidak perlu menyalinnya. Untuk override opsional dan kompatibilitas `Config\Crb` lama, lihat [kontrak utilitas](src/Dokumen/modul-utilitas.md).
+
 Ikuti [kontrak autentikasi](src/Dokumen/modul-autentikasi.md) ketika menggabungkan Routes dan pengaturan Registrasi/Login Tanpa Sandi.
 
 ## 🚀 Publish Konfigurasi

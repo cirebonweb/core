@@ -257,7 +257,7 @@ Aturannya: nama method core memakai prefix yang pasti tidak dipakai framework â€
 Durasi cache punya dua sumber:
 
 ```
-Config\Crb::$cache['items']   ->  default (bisa di-override tiap project)
+CrbCache::$cache['items']     ->  default (bisa di-override tiap project)
 writable/json/crb_cache.json  ->  nilai runtime (menang, diisi dari halaman setting)
 ```
 
@@ -324,23 +324,24 @@ CirebonwebForm.Fetch(Lokasi.vendor() + 'log-email/hapus', { ids: ids }, 'POST', 
 
 ## 6. Config: pola extendable
 
-Konfigurasi runtime CORE seperti `Crb` berada di namespace `Cirebonweb\Config`.
+Konfigurasi runtime CORE `CrbCache` dan `CrbCrud` berada di namespace `Cirebonweb\Config`.
 APP dapat memperluasnya melalui konfigurasi proyek, bukan mengedit file vendor:
 
 ```php
 namespace Config;
 
-use Cirebonweb\Config\Crb as BaseCrb;
+use Cirebonweb\Config\CrbCache as BaseCrbCache;
 
-class Crb extends BaseCrb
+class CrbCache extends BaseCrbCache
 {
     // override seperlunya
 }
 ```
 
-`config('Crb')` menyediakan `cache`, method `cacheTtl()`, dan `crud`
-(`length`, `lengthMenu`, `searchDelay`, `defaultOrder`). Kebijakan akses modul
-bukan properti `Crb`; APP mengelolanya melalui `CrbAkses::$modules`.
+`CrbCache` menyediakan `cache` dan `cacheTtl()`; `CrbCrud` menyediakan `crud`
+(`length`, `lengthMenu`, `searchDelay`, `defaultOrder`). Lihat [kontrak utilitas](src/Dokumen/modul-utilitas.md)
+untuk prioritas override dan migrasi dari `Config\Crb`. Kebijakan akses tetap
+dikelola melalui `CrbAkses::$modules`.
 
 ### Hak akses dan menu
 

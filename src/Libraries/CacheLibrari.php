@@ -2,13 +2,14 @@
 
 namespace Cirebonweb\Libraries;
 
+use Cirebonweb\Config\CrbCache;
+
 /**
  * Sumber durasi TTL untuk cache core.
  *
  * Nilai runtime disimpan di `writable/json/crb_cache.json` supaya bisa diubah
  * dari halaman `vendor/setting-cache` tanpa menyentuh kode. Nilai awal diambil
- * dari `Cirebonweb\Config\Crb::$cache`, jadi project tetap bisa meng-override
- * lewat `Config\Crb`.
+ * dari `CrbCache`, dengan fallback ke konfigurasi legacy `Crb`.
  *
  * Menggantikan helper `crb_cache` yang sebelumnya menyimpan konstanta TTL
  * langsung di dalam file global.
@@ -43,7 +44,7 @@ class CacheLibrari
             return $this->durasi;
         }
 
-        $config = config('Crb')->cache;
+        $config = CrbCache::effective();
 
         $this->durasi = $config['items'] + ['default' => $config['default']];
 

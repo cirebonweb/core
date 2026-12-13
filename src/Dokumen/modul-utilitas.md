@@ -16,7 +16,7 @@ Pada v2, statistik menggunakan policy modul sumber: vendor.user-list, vendor.use
 
 ## Cache
 
-[Crb.php](../Config/Crb.php) menyediakan default cache TTL dalam detik (900), cache_device (900), dan statistik_user_list, statistik_user_login, statistik_log_email (3600). [CacheLibrari](../Libraries/CacheLibrari.php) membaca writable/json/crb_cache.json; nilai JSON mengungguli default config ketika dibaca. APP dapat override Config\Crb. ttl($key, $default) membaca TTL dan memakai fallback yang diberikan bila key tidak diketahui; knownKeys() berasal dari durasi efektif. Jangan cache respons autentikasi, keputusan akses atau data pengguna lintas scope.
+[CrbCache](../Config/CrbCache.php) menyediakan default cache TTL dalam detik (900), cache_device (900), dan statistik_user_list, statistik_user_login, statistik_log_email (3600). [CacheLibrari](../Libraries/CacheLibrari.php) membaca writable/json/crb_cache.json; nilai JSON mengungguli konfigurasi. ttl($key, $default) memakai fallback yang diberikan bila key tidak diketahui; knownKeys() berasal dari durasi efektif. Jangan cache respons autentikasi, keputusan akses atau data pengguna lintas scope.
 
 Fasilitas simpan durasi hanya menerima key yang dikenal. Pada implementasi simpan() saat ini, operator union PHP menyusun durasi lama di sisi kiri; nilai key yang sudah ada dapat tetap memakai nilai lama meskipun penulisan file berhasil. Verifikasi nilai efektif setelah penyimpanan, jangan menganggap respons sukses memastikan TTL berubah.
 
@@ -24,7 +24,9 @@ Fasilitas simpan durasi hanya menerima key yang dikenal. Pada implementasi simpa
 
 [CrudTrait](../Controllers/Traits/CrudTrait.php) menyediakan tabel(), getId(), simpan() dan hapus(). [TabelLibrari](../Libraries/TabelLibrari.php) membantu pengolahan tabel server-side. APP menggunakan BaseController hasil publish dan menentukan modelClass, searchable, orderable, builder, data output dan data simpan sesuai kebutuhan. Pertahankan initController(), crudModel(), crudSearchable(), crudOrderable(), ajax(), json() serta properti modelClass/model. Model menentukan allowedFields dan aturan validasi; trait bukan validasi domain atau otorisasi record.
 
-Konfigurasi Crb::crud berisi length 25, lengthMenu [10,25,50,100], searchDelay 400 dan defaultOrder null. Gunakan filter eksplisit pada setiap route nonpublik: membaca tabel/detail tidak sama dengan mutasi. APP wajib menetapkan query scope, projection aman, validasi bisnis, transaksi, batas input, relasi dan penanganan error yang sesuai; jangan mengirim secret lewat builder/getId atau detail exception SQL. Tidak semua CRUD dapat menggunakan trait generik tanpa override.
+Konfigurasi [CrbCrud](../Config/CrbCrud.php) berisi length 25, lengthMenu [10,25,50,100], searchDelay 400 dan defaultOrder null. Gunakan filter eksplisit pada setiap route nonpublik: membaca tabel/detail tidak sama dengan mutasi. APP wajib menetapkan query scope, projection aman, validasi bisnis, transaksi, batas input, relasi dan penanganan error yang sesuai; jangan mengirim secret lewat builder/getId atau detail exception SQL. Tidak semua CRUD dapat menggunakan trait generik tanpa override.
+
+APP dapat menyediakan `Config\CrbCache` atau `Config\CrbCrud` yang memperluas kelas vendor masing-masing, atau memakai env CI4, misalnya `crbcache.cache.items.cache_device` atau `crbcrud.crud.length`. Override baru yang eksplisit (termasuk env yang sama dengan default) menang untuk keseluruhan bagian terkait; key lama tidak digabungkan. Tanpa override baru untuk bagian itu, `Config\Crb` dan env lama (`crb.cache.default`, `crb.crud.length`) tetap berlaku. `config('Crb')` dan `cacheTtl()` pada objek legacy tetap tersedia selama transisi; panggilan langsung itu tidak dialihkan ke konfigurasi baru. Tidak perlu menyalin file config vendor ke APP.
 
 
 ## Helper form frontend

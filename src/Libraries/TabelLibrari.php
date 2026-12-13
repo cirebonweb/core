@@ -2,6 +2,7 @@
 
 namespace Cirebonweb\Libraries;
 
+use Cirebonweb\Config\CrbCrud;
 use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\HTTP\IncomingRequest;
 use Closure;
@@ -53,7 +54,7 @@ class TabelLibrari
         $post = $this->request->getPost();
         $draw = intval($post['draw'] ?? 1);
         $start = intval($post['start'] ?? 0);
-        $length = intval($post['length'] ?? config('Crb')->crud['length']);
+        $length = intval($post['length'] ?? CrbCrud::effective()['length']);
         $searchValue = $post['search']['value'] ?? null;
 
         // === 1. HITUNG TOTAL RECORDS SEBELUM FILTER SEARCH GLOBAL ===
